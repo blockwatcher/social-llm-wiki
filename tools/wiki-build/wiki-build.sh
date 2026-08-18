@@ -46,12 +46,32 @@ python3 -c 'import yaml' 2>/dev/null || die "python3-yaml (pyyaml) fehlt"
 mkdir -p "$STATE" "$QUARANTINE"
 
 RSYNC_EXCLUDES=()
+FIND_PRUNE=()
 IFS=',' read -ra _ex <<< "${WIKI_BUILD_EXCLUDE:-.history/}"
-for e in "${_ex[@]}"; do [[ -n "$e" ]] && RSYNC_EXCLUDES+=(--exclude "$e"); done
+for e in "${_ex[@]}"; do
+  [[ -n "$e" ]] || continue
+  RSYNC_EXCLUDES+=(--exclude "$e")
+  # Derselbe Ausschluss für find: mit Schrägstrich am Ende ein Verzeichnis,
+  # sonst ein Namensmuster. Ohne das würde der Hash unter .history/ mitzählen,
+  # was rsync gar nicht erst ins Staging kopiert.
+  if [[ "$e" == */ ]]; then FIND_PRUNE+=(-name "${e%/}" -prune -o)
+  else                      FIND_PRUNE+=(-name "$e" -prune -o); fi
+done
 
 # ── Schicht 1: No-op-Guard ───────────────────────────────────────────────────
 # Hash über Inhalt UND Pfade, damit Umbenennungen und Löschungen zählen.
-HASH=$(find "$WIKI" -type f -name '*.md' -exec sha1sum {} + | sort | sha1sum | cut -d' ' -f1)
+#
+# ALLE Dateien, nicht nur *.md. Vorher deckte der Hash `-name '*.md'` ab, und
+# eine allein hinzugefügte Beilage — SVG, PDF, ODS unter files/ — erschien
+# damit nie in der Ansicht: der Watcher feuert auf jede Datei, der Guard sah
+# einen unveränderten Hash und stieg mit "keine Änderung" aus. Kein Fehler,
+# keine Meldung, die Datei fehlte einfach. Aufgefallen am 18.08.2026, als das
+# Datenwörterbuch nur deshalb ausgeliefert wurde, weil im selben Zug auch
+# Markdown geändert wurde.
+quellhash() {
+  find "$WIKI" "${FIND_PRUNE[@]}" -type f -exec sha1sum {} + | sort | sha1sum | cut -d' ' -f1
+}
+HASH=$(quellhash)
 if [[ "${1:-}" != "--force" && -f "$STAMP" && "$(cat "$STAMP")" == "$HASH" && -d "$QUARTZ/public" ]]; then
   log "keine Änderung — Build übersprungen"
   exit 0
@@ -81,7 +101,7 @@ fi
 # als der, mit dem wir gestartet sind. Ab hier zählt dieser: er geht in den Stempel und
 # in den Nachhol-Vergleich. Sonst gilt die eigene Reparatur als Fremdänderung und löst
 # einen zweiten, vollständig überflüssigen Build aus.
-HASH=$(find "$WIKI" -type f -name '*.md' -exec sha1sum {} + | sort | sha1sum | cut -d' ' -f1)
+HASH=$(quellhash)
 
 # ── Schicht 3: Atomarer Build ────────────────────────────────────────────────
 cd "$QUARTZ" || die "$QUARTZ nicht erreichbar"
@@ -110,7 +130,7 @@ PY
   # Watcher per `systemctl start` angestoßen, blockiert der Aufruf bei einem oneshot
   # bis zum Ende — der Watcher nimmt in der Zeit keine Ereignisse entgegen, und eine
   # dabei geschriebene Änderung würde nie gebaut.
-  AFTER=$(find "$WIKI" -type f -name '*.md' -exec sha1sum {} + | sort | sha1sum | cut -d' ' -f1)
+  AFTER=$(quellhash)
   PASS="${WIKI_BUILD_PASS:-1}"
   if [[ "$AFTER" != "$HASH" && "$PASS" -lt 3 ]]; then
     log "Quelle hat sich während des Builds geändert — Durchlauf $((PASS + 1))"
