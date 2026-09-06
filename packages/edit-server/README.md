@@ -109,6 +109,9 @@ The saved file is immediately picked up by:
 | `WIKI_ROOT` | `/opt/social-llm-wiki/wiki` | Absolute path to the wiki directory |
 | `EDIT_PORT` | `7800` | Port the edit server listens on |
 | `QUARTZ_URL` | `http://localhost:8080` | Quartz URL — used for the "← Back" button |
+| `EDIT_HOST` | `127.0.0.1` | Interface to bind. Loopback by default — the editor has no authentication, so only widen this on a trusted network |
+| `HISTORY_DIR` | `<WIKI_ROOT>/.history` | Where per-page snapshots are kept |
+| `MAX_HISTORY` | `5` | Snapshots retained per page; older ones are pruned. `0` disables history |
 
 Example with custom config:
 

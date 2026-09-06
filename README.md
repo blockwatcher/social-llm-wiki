@@ -230,6 +230,29 @@ WIKI_ROOT=/path/to/wiki node -e "
 "
 ```
 
+**A node needs someone to reach.** There is deliberately no built-in relay
+address — a relay is deployment-specific infrastructure, not an example. Give
+the node one of the two, or it starts, reports `role: standalone` in its status
+file, and syncs with nobody:
+
+| Variable | For | Value |
+|---|---|---|
+| `WIKI_RELAY` | the side that is dialled | multiaddr of a libp2p circuit-relay-v2 server you run or are given |
+| `WIKI_PEERS` | the side that dials | comma-separated multiaddrs to dial, typically the other node's circuit address |
+
+Full option list for the launcher: `social-sync-node.mjs`
+
+| Variable | Default | Description |
+|---|---|---|
+| `WIKI_SOCIAL_ROOT` | `./wiki/pages/social` | parent of the group folder |
+| `WIKI_NAMESPACE` | `alice-bob` | the shared group — its own Yjs doc and GossipSub topic |
+| `WIKI_STATE_DIR` | `./.wiki-sync-state` | Yjs state and node identity |
+| `WIKI_KEY_FILE` | `<state>/node-id.key` | persisted Ed25519 identity → stable PeerID |
+| `WIKI_STATUS_FILE` | `<state>/status.json` | where the node reports its own connectivity |
+| `WIKI_PAGES_ROOT` | parent of `WIKI_SOCIAL_ROOT` | enables the publish gate; `off` disables it |
+| `WIKI_RELAY` | *(none)* | circuit-relay multiaddr to reserve on |
+| `WIKI_PEERS` | *(none)* | peers to dial |
+
 ### Run the File-Watch Channel
 
 ```bash

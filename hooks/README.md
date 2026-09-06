@@ -213,7 +213,7 @@ Minimal example (adjust paths to your actual clone location):
 ### Step 2 — Create your personal namespace
 
 ```bash
-mkdir -p /opt/social-llm-wiki/wiki/@alice/notizen
+mkdir -p /opt/social-llm-wiki/wiki/@alice/notes
 ```
 
 Add your first wiki page and the hook will pick it up on the next session start.

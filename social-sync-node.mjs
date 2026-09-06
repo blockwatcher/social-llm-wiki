@@ -47,9 +47,24 @@ console.log(pagesRoot
 console.log('social-sync node up — PeerID:', node.peerId.toString())
 // Die Rolle beim Start nennen: ein Betreiber, der "peers: []" sieht, soll nicht
 // raten muessen, ob das ein Konfigurationsfehler ist. Auf dem Host ist es keiner.
-console.log(peers.length > 0
-  ? `role: dialer — dials ${peers.length} peer(s)`
-  : 'role: listener via relay — peers dial US; an empty WIKI_PEERS is correct here')
+// Weder Relay noch Peers: der Knoten laeuft dann einwandfrei und synchronisiert
+// mit niemandem. Vorher war eine Relay-Adresse fest eingebaut, das konnte nicht
+// passieren; seit sie draussen ist (sie ist Infrastruktur, kein Beispiel), ist
+// das ein erreichbarer Zustand — und ohne diese Zeile ein voellig stiller.
+if (!RELAY && peers.length === 0) {
+  console.warn(
+    'WARNING: neither WIKI_RELAY nor WIKI_PEERS is set — this node will sync with nobody.\n' +
+    '         Set WIKI_RELAY to reserve on a circuit relay (the side that gets dialled),\n' +
+    '         or WIKI_PEERS to dial someone. See README, "Run a Sync Node".'
+  )
+}
+// Dieselben drei Faelle wie in status(): ohne Relay ist "listener" schlicht
+// falsch, und genau diese Zeile stand vorher direkt unter der Warnung und hat
+// ihr widersprochen.
+console.log(
+  peers.length > 0 ? `role: dialer — dials ${peers.length} peer(s)`
+  : RELAY ? 'role: listener via relay — peers dial US; an empty WIKI_PEERS is correct here'
+  : 'role: standalone — no relay, no peers; nothing will sync')
 console.log('status file:', statusFile)
 setTimeout(() => {
   const circ = node.getMultiaddrs().map(a => a.toString()).find(a => a.includes('p2p-circuit'))

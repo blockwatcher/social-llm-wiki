@@ -296,6 +296,11 @@ der MCP Server wird für gezielte Abfragen und das Schreiben in die Inbox genutz
 | Variable | Default | Beschreibung |
 |---|---|---|
 | `WIKI_ROOT` | `/opt/social-llm-wiki/wiki` | Absoluter Pfad zum Wiki-Verzeichnis |
+| `WIKI_AUTHOR` | `@alice` | Signiert Änderungen, ohne dass der Autor bei jedem Aufruf mitgegeben werden muss |
+| `WIKI_SHARED_GROUPS` | `alice-bob` | Kommaliste der Gruppen unter `pages/social/`, in die `wiki_write_page` schreiben darf. Die erste ist die Vorgabe |
+| `WIKI_HTTP_PORT` | `8787` | Port des HTTP-Transports (`src/http.js`) |
+| `WIKI_HTTP_HOST` | `127.0.0.1` | Interface des HTTP-Transports |
+| `WIKI_HTTP_TOKEN` | *(keiner)* | Bearer-Token für den HTTP-Transport. Ohne Token ist der Endpunkt für jeden im Netz offen — setzen, sobald `WIKI_HTTP_HOST` nicht mehr Loopback ist |
 
 ---
 
