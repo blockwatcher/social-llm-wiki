@@ -67,7 +67,8 @@ und zieht die vorhandenen Seiten vom Host. Danach erscheinen sie unter
 `~/wiki-social/pages/social/alice-bob/`.
 
 Lass den Node laufen, während du arbeitest (eigenes Terminal, oder als
-systemd-User-Dienst analog zu `wiki-social-sync.service` auf dem Host — Vorlage im Repo).
+systemd-User-Dienst — Vorlage: `wiki-social-sync.service` im Repo-Wurzelverzeichnis,
+sie enthält die Erklärung zu WIKI_RELAY gegen WIKI_PEERS).
 
 ## Bearbeiten aus Claude Code
 

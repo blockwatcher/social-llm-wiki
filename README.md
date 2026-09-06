@@ -24,7 +24,7 @@ packages/
   identity/      — DIDs + UCAN (planned)
   bot/           — A2A bot coordination (planned)
   graph/         — Knowledge graph analysis, gap detection
-  mcp-server/    — MCP server (6 tools) for Claude Code & Cowork
+  mcp-server/    — MCP server (7 tools) for Claude Code & Cowork
   edit-server/   — In-browser Markdown editor for Quartz
 poc/
   yjs-libp2p/    — PoC: CRDT sync over GossipSub ✓
@@ -318,7 +318,7 @@ Service files are in the repo root (`wiki-file-watch.service`, `wiki-review.serv
   - [x] `ingest()` — raw → inbox via Claude (prompt caching)
   - [x] `runReview()` — inbox → review/candidates (batched LLM call)
 - [x] `packages/channels` — file-watch channel
-- [x] `packages/mcp-server` — MCP server (6 tools)
+- [x] `packages/mcp-server` — MCP server (7 tools)
 - [x] `packages/graph` — knowledge graph + gap analysis
 - [x] `packages/edit-server` — in-browser Markdown editor
 - [x] `hooks/` — Claude Code session lifecycle hooks

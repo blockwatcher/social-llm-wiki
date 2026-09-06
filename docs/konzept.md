@@ -161,7 +161,7 @@ vor jeder Route, auch vor `/health` — das gab vorher unauthentifiziert den
 Auslieferungszustand, aber nicht der hier gefahrene.
 
 Clients schicken `Authorization: Bearer <token>`. Betroffen sind nur HTTP-Clients —
-wer den Server per stdio startet (die lokale `.mcp.json`, the peer's setup), braucht
+wer den Server per stdio startet (die lokale `.mcp.json`, das Setup des Peers), braucht
 keinen Token.
 
 ### Laufende Dienste
@@ -189,7 +189,7 @@ größeren Entwurf. Was davon nicht gebaut wurde und warum:
 |---|---|
 | **DIDs** für Identität | Ersetzt durch libp2p-PeerIDs aus persistenten Keyfiles. Genügt für einen kleinen, bekannten Peer-Kreis. |
 | **UCAN** für Berechtigungen | Nicht gebaut. Zugriff regeln stattdessen: Pfad-Scope beim Schreiben, ein Sync-Namespace je Gruppe, das Publish-Gate. |
-| **Meilisearch** | Nicht gebaut. `wiki_search` scannt Volltext direkt — bei 293 Seiten ausreichend. |
+| **Meilisearch** | Nicht gebaut. `wiki_search` scannt Volltext direkt — bei einigen hundert Seiten ausreichend (~290 zum Zeitpunkt der Entscheidung). |
 | **Outline** für den geteilten Layer | Nicht gebaut. Quartz rendert den geteilten Bereich mit. |
 | **A2A-Bot-Koordination** | Entfallen — es gibt nur einen Agenten. Der zweite Bot der Vision existiert nicht. |
 | **Matrix** als Interface | Es ist WhatsApp (über NanoClaw). |

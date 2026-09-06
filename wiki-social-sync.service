@@ -1,0 +1,42 @@
+# Sync-Node für einen geteilten Wiki-Bereich, als systemd-USER-Dienst.
+#
+# Ablage: ~/.config/systemd/user/wiki-social-sync.service
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now wiki-social-sync
+#
+# Ein User-Dienst und kein System-Dienst, weil der Node unter der Kennung
+# arbeitet, der auch das Wiki gehört. Nebenwirkung, die beim Suchen Zeit kostet:
+# `systemctl list-units` ohne `--user` zeigt ihn NICHT an.
+#
+# Zwei Wege, jemanden zu erreichen — mindestens einer muss gesetzt sein, sonst
+# läuft der Node einwandfrei und synchronisiert mit niemandem (er warnt beim
+# Start und meldet `role: standalone` in seiner status.json):
+#
+#   WIKI_RELAY  — diese Seite wird ANGEWÄHLT und hält eine Relay-Reservierung
+#   WIKI_PEERS  — diese Seite WÄHLT AN (Komma-Liste von Multiaddrs)
+#
+# Im üblichen Aufbau setzt der Host WIKI_RELAY und der Peer WIKI_PEERS mit der
+# Circuit-Adresse des Hosts. Ein leeres WIKI_PEERS ist auf dem Host also richtig.
+
+[Unit]
+Description=Social-branch P2P sync node (pages/social <-> relay)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/social-llm-wiki
+ExecStart=/usr/bin/node /opt/social-llm-wiki/social-sync-node.mjs
+
+# Elternverzeichnis des Gruppenordners — der Node hängt WIKI_NAMESPACE an.
+Environment=WIKI_SOCIAL_ROOT=/home/youruser/wiki-social/pages/social
+Environment=WIKI_NAMESPACE=alice-bob
+Environment=WIKI_STATE_DIR=/home/youruser/.local/state/wiki-social-sync
+# Genau eine der beiden Zeilen einkommentieren und ausfüllen:
+#Environment=WIKI_RELAY=/ip4/203.0.113.10/tcp/4001/p2p/12D3KooW…
+#Environment=WIKI_PEERS=/ip4/203.0.113.10/tcp/4001/p2p/12D3KooW…/p2p-circuit/p2p/12D3KooW…
+
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
