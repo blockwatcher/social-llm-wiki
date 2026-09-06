@@ -1,4 +1,4 @@
-# Eigene private LLM-Wiki — Überblick für den Peer
+# Eine eigene private LLM-Wiki — Überblick
 
 Du willst so eine persönliche Wissensbasis wie dein Partner sie hat. Die gute Nachricht:
 im Kern ist das **ein Ordner mit Markdown-Dateien** plus ein paar Konventionen.

@@ -1,4 +1,4 @@
-# Social-Wiki — Überblick für den Peer
+# Social-Wiki — wie es funktioniert
 
 Wie das gemeinsame Wiki funktioniert und wie du es benutzt. Für die reine
 Installation siehe [README.md](./README.md); dieses Dokument erklärt das *Warum*
