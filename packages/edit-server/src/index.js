@@ -15,14 +15,17 @@
  */
 
 import { createServer } from 'node:http'
-import { readFile, writeFile } from 'node:fs/promises'
-import { join, resolve, extname } from 'node:path'
+import { readFile, writeFile, mkdir, readdir, stat, unlink, copyFile } from 'node:fs/promises'
+import { join, resolve, extname, dirname, relative } from 'node:path'
 import { existsSync } from 'node:fs'
 import { marked } from 'marked'
 
-const PORT      = parseInt(process.env.EDIT_PORT  ?? '7800')
-const WIKI_ROOT = resolve(process.env.WIKI_ROOT   ?? '/home/darius/social-llm-wiki/wiki')
-const QUARTZ_URL = process.env.QUARTZ_URL         ?? 'http://localhost:8080'
+const PORT        = parseInt(process.env.EDIT_PORT  ?? '7800')
+const HOST        = process.env.EDIT_HOST           ?? '127.0.0.1'
+const WIKI_ROOT   = resolve(process.env.WIKI_ROOT   ?? './wiki')
+const QUARTZ_URL  = process.env.QUARTZ_URL          ?? 'http://localhost:8080'
+const HISTORY_DIR = resolve(process.env.HISTORY_DIR ?? join(WIKI_ROOT, '.history'))
+const MAX_HISTORY = Math.max(0, parseInt(process.env.MAX_HISTORY ?? '5'))
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`)
@@ -61,8 +64,63 @@ const server = createServer(async (req, res) => {
       const fullPath = safePath(file)
       if (!fullPath) { forbidden(res); return }
 
+      const snapshot = await snapshotIfChanged(fullPath, file, content)
       await writeFile(fullPath, content, 'utf8')
-      json(res, { ok: true, file })
+      json(res, { ok: true, file, snapshot })
+      return
+    }
+
+    // ── GET /history?file=<path> ─────────────────────────────────────────────
+    // Lists snapshots for a file (newest first) and renders a page with
+    // restore + preview links.
+    if (req.method === 'GET' && url.pathname === '/history') {
+      const filePath = url.searchParams.get('file')
+      if (!filePath) { badRequest(res, 'Missing ?file= parameter'); return }
+      if (!safePath(filePath)) { forbidden(res); return }
+
+      const versions = await listHistory(filePath)
+
+      // Optional: ?version=<filename> — show that snapshot's content as preview
+      const version = url.searchParams.get('version')
+      if (version) {
+        const versionPath = safeHistoryPath(filePath, version)
+        if (!versionPath || !existsSync(versionPath)) {
+          notFound(res, `${filePath} @ ${version}`)
+          return
+        }
+        const content = await readFile(versionPath, 'utf8')
+        const preview = await marked.parse(content)
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+        res.end(historyPreviewHTML({ filePath, version, content, preview }))
+        return
+      }
+
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      res.end(historyListHTML({ filePath, versions, maxHistory: MAX_HISTORY }))
+      return
+    }
+
+    // ── POST /restore ────────────────────────────────────────────────────────
+    // Restores a snapshot. Snapshots the current content first so the restore
+    // itself is reversible. body: { file, version }
+    if (req.method === 'POST' && url.pathname === '/restore') {
+      const body = await readBody(req)
+      const { file, version } = JSON.parse(body)
+
+      if (!file || !version) { badRequest(res, 'Missing file or version'); return }
+
+      const fullPath = safePath(file)
+      if (!fullPath) { forbidden(res); return }
+      const versionPath = safeHistoryPath(file, version)
+      if (!versionPath || !existsSync(versionPath)) {
+        notFound(res, `${file} @ ${version}`)
+        return
+      }
+
+      const oldContent = await readFile(versionPath, 'utf8')
+      const snapshot = await snapshotIfChanged(fullPath, file, oldContent)
+      await writeFile(fullPath, oldContent, 'utf8')
+      json(res, { ok: true, file, restored: version, snapshot })
       return
     }
 
@@ -84,8 +142,8 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[edit-server] Running at http://127.0.0.1:${PORT}`)
+server.listen(PORT, HOST, () => {
+  console.log(`[edit-server] Running at http://${HOST}:${PORT}`)
   console.log(`[edit-server] Wiki root: ${WIKI_ROOT}`)
   console.log(`[edit-server] Quartz:    ${QUARTZ_URL}`)
 })
@@ -117,6 +175,75 @@ function json(res, data, status = 200) {
 function badRequest(res, msg) { json(res, { error: msg }, 400) }
 function forbidden(res)       { json(res, { error: 'Path outside wiki root or not a .md file' }, 403) }
 function notFound(res, path)  { json(res, { error: `Not found: ${path}` }, 404) }
+
+// ── History helpers ──────────────────────────────────────────────────────────
+
+/** Directory where snapshots of `file` live: HISTORY_DIR/<relpath>.md/ */
+function historyDirFor(filePath) {
+  return join(HISTORY_DIR, filePath)
+}
+
+/** Resolve a snapshot path with the same traversal guard as safePath. */
+function safeHistoryPath(filePath, versionName) {
+  // Reject anything that tries to break out via .. or absolute paths.
+  if (versionName.includes('/') || versionName.includes('\\') || versionName.includes('..')) return null
+  if (extname(versionName) !== '.md') return null
+  const histDir = historyDirFor(filePath)
+  const full = resolve(join(histDir, versionName))
+  if (!full.startsWith(HISTORY_DIR)) return null
+  return full
+}
+
+/** Make a timestamped copy of fullPath under HISTORY_DIR, then prune to MAX_HISTORY.
+ *  Skips work if the file does not exist yet or if content is unchanged. */
+async function snapshotIfChanged(fullPath, relPath, newContent) {
+  if (MAX_HISTORY === 0) return null
+  if (!existsSync(fullPath)) return null
+
+  const current = await readFile(fullPath, 'utf8')
+  if (current === newContent) return null  // no change, no snapshot
+
+  const histDir = historyDirFor(relPath)
+  await mkdir(histDir, { recursive: true })
+
+  // Filesystem-safe ISO timestamp (replace ':' with '-')
+  const ts = new Date().toISOString().replace(/:/g, '-').replace(/\..+$/, 'Z')
+  const snapshotName = `${ts}.md`
+  const snapshotPath = join(histDir, snapshotName)
+  await writeFile(snapshotPath, current, 'utf8')
+
+  await pruneHistory(histDir)
+  return snapshotName
+}
+
+/** Keep only the most recent MAX_HISTORY snapshots. */
+async function pruneHistory(histDir) {
+  let entries
+  try { entries = await readdir(histDir) } catch { return }
+  const snapshots = entries.filter(n => n.endsWith('.md'))
+  if (snapshots.length <= MAX_HISTORY) return
+  // Sort desc by name (ISO timestamps sort correctly), keep first MAX_HISTORY
+  snapshots.sort().reverse()
+  const toDelete = snapshots.slice(MAX_HISTORY)
+  await Promise.all(toDelete.map(name => unlink(join(histDir, name)).catch(() => {})))
+}
+
+/** Returns array of { name, mtime, size } for snapshots, newest first. */
+async function listHistory(relPath) {
+  const histDir = historyDirFor(relPath)
+  let entries
+  try { entries = await readdir(histDir) } catch { return [] }
+  const versions = []
+  for (const name of entries) {
+    if (!name.endsWith('.md')) continue
+    try {
+      const s = await stat(join(histDir, name))
+      versions.push({ name, mtime: s.mtime.toISOString(), size: s.size })
+    } catch {}
+  }
+  versions.sort((a, b) => b.name.localeCompare(a.name))
+  return versions
+}
 
 // ── Editor HTML ───────────────────────────────────────────────────────────────
 
@@ -312,6 +439,7 @@ function editorHTML({ filePath, content, preview, quartzUrl }) {
   <div class="toolbar">
     <div class="path">wiki / <span>${escapeHtml(filePath)}</span></div>
     <span class="status" id="status">Ready</span>
+    <button onclick="openHistory()">📜 History</button>
     <button onclick="openQuartz()">← Back</button>
     <button class="primary" onclick="save()" id="saveBtn">Save</button>
   </div>
@@ -381,6 +509,10 @@ function editorHTML({ filePath, content, preview, quartzUrl }) {
       window.location.href = QUARTZ_URL + '/' + slug
     }
 
+    function openHistory() {
+      window.location.href = '/history?file=' + encodeURIComponent(FILE)
+    }
+
     function setStatus(cls, text) {
       status.className = 'status ' + cls
       status.textContent = text
@@ -409,4 +541,110 @@ function escapeHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+}
+
+// ── History UI ───────────────────────────────────────────────────────────────
+
+function historyListHTML({ filePath, versions, maxHistory }) {
+  const rows = versions.map(v => {
+    const ts = v.name.replace(/\.md$/, '').replace(/-/g, ':').replace(/T(\d\d):(\d\d):(\d\d)Z?/, 'T$1:$2:$3Z')
+    const human = new Date(v.mtime).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'medium' })
+    return `<tr>
+      <td><code>${escapeHtml(v.name)}</code></td>
+      <td>${escapeHtml(human)}</td>
+      <td>${v.size} B</td>
+      <td>
+        <a href="/history?file=${encodeURIComponent(filePath)}&amp;version=${encodeURIComponent(v.name)}">Vorschau</a>
+        &nbsp;·&nbsp;
+        <a href="#" onclick="restore(${JSON.stringify(v.name)}); return false;">Wiederherstellen</a>
+      </td>
+    </tr>`
+  }).join('\n')
+  const empty = versions.length === 0
+    ? `<p class="muted">Noch keine Snapshots — wird beim ersten Speichern angelegt.</p>` : ''
+  return /* html */`<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8">
+<title>History — ${escapeHtml(filePath)}</title>
+<style>
+  body { background:#1e1e2e; color:#cdd6f4; font-family: system-ui, sans-serif; padding: 24px; }
+  h1 { color:#89b4fa; font-size:1.25rem; margin-bottom: 6px; }
+  .path { font-family: monospace; color:#6c7086; margin-bottom: 18px; font-size:0.9rem; }
+  .muted { color:#6c7086; }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #3d3d5c; text-align: left; font-size:0.92rem; }
+  th { color:#89b4fa; font-weight:600; }
+  a { color:#89b4fa; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .toolbar { margin-bottom: 18px; }
+  button { padding: 6px 14px; border: 1px solid #3d3d5c; border-radius: 6px; background: #2a2a3e; color: #cdd6f4; font-size: 13px; cursor: pointer; }
+  button:hover { border-color:#89b4fa; }
+</style></head>
+<body>
+  <h1>📜 History</h1>
+  <div class="path">${escapeHtml(filePath)}</div>
+  <div class="toolbar">
+    <button onclick="window.location.href='/edit?file=${encodeURIComponent(filePath)}'">← Zurück zum Editor</button>
+  </div>
+  <p class="muted">Es werden maximal <b>${maxHistory}</b> Versionen aufbewahrt. Älteste werden automatisch gelöscht.</p>
+  ${empty}
+  <table>
+    <thead><tr><th>Snapshot</th><th>Erstellt</th><th>Größe</th><th>Aktion</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <script>
+    const FILE = ${JSON.stringify(filePath)}
+    async function restore(version) {
+      if (!confirm('Diese Version wiederherstellen? Der aktuelle Stand wird vorher als neuer Snapshot gesichert.')) return
+      const r = await fetch('/restore', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ file: FILE, version }),
+      })
+      if (!r.ok) { alert('Restore fehlgeschlagen: ' + await r.text()); return }
+      window.location.href = '/edit?file=' + encodeURIComponent(FILE)
+    }
+  </script>
+</body></html>`
+}
+
+function historyPreviewHTML({ filePath, version, content, preview }) {
+  return /* html */`<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8">
+<title>Vorschau ${escapeHtml(version)} — ${escapeHtml(filePath)}</title>
+<style>
+  body { background:#1e1e2e; color:#cdd6f4; font-family: system-ui, sans-serif; padding: 24px; max-width: 900px; margin: 0 auto; }
+  h1 { color:#89b4fa; font-size:1.1rem; }
+  .meta { color:#6c7086; font-size:0.85rem; font-family: monospace; margin: 6px 0 18px; }
+  .toolbar { margin-bottom: 18px; display: flex; gap: 10px; }
+  button { padding: 6px 14px; border: 1px solid #3d3d5c; border-radius: 6px; background: #2a2a3e; color: #cdd6f4; font-size: 13px; cursor: pointer; }
+  button:hover { border-color:#89b4fa; }
+  button.primary { background:#89b4fa; color:#1e1e2e; font-weight:600; }
+  .preview { background:#2a2a3e; padding: 20px; border-radius: 8px; line-height: 1.7; }
+  .preview h1, .preview h2, .preview h3 { color:#89b4fa; }
+  .preview code { background:#1e1e2e; padding: 2px 5px; border-radius: 4px; }
+  .preview pre { background:#1e1e2e; padding: 14px; border-radius: 8px; overflow-x: auto; }
+  .preview a { color:#89b4fa; }
+  .preview blockquote { border-left:3px solid #89b4fa; padding-left:12px; color:#6c7086; }
+</style></head>
+<body>
+  <h1>📜 Vorschau einer alten Version</h1>
+  <div class="meta">${escapeHtml(filePath)} @ <b>${escapeHtml(version)}</b></div>
+  <div class="toolbar">
+    <button onclick="window.location.href='/history?file=${encodeURIComponent(filePath)}'">← Zur Liste</button>
+    <button class="primary" onclick="restore()">Diese Version wiederherstellen</button>
+  </div>
+  <div class="preview">${preview}</div>
+  <script>
+    async function restore() {
+      if (!confirm('Diese Version wiederherstellen? Aktueller Stand wird vorher als Snapshot gesichert.')) return
+      const r = await fetch('/restore', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ file: ${JSON.stringify(filePath)}, version: ${JSON.stringify(version)} }),
+      })
+      if (!r.ok) { alert('Restore fehlgeschlagen: ' + await r.text()); return }
+      window.location.href = '/edit?file=' + encodeURIComponent(${JSON.stringify(filePath)})
+    }
+  </script>
+</body></html>`
 }
