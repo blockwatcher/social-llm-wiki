@@ -154,8 +154,8 @@ function mergeUint8Arrays(chunks) {
  *  - Persistence: Yjs state survives restarts
  *
  * @param {object} opts
- * @param {string}   opts.wikiRoot   - Path to wiki root (e.g. /home/darius/.../wiki)
- * @param {string}   [opts.namespace]  - Namespace to sync (default: '@darius')
+ * @param {string}   opts.wikiRoot   - Path to wiki root (e.g. ./wiki)
+ * @param {string}   [opts.namespace]  - Namespace to sync (default: '@alice')
  * @param {number}   [opts.port]       - TCP listen port (default: 0 = random)
  * @param {string[]} [opts.peers]      - Multiaddrs to dial on startup
  * @param {string}   [opts.pagesRoot]  - The wiki's whole `pages/` tree. Enables the
@@ -168,7 +168,7 @@ function mergeUint8Arrays(chunks) {
  */
 export async function createWikiNode({
   wikiRoot,
-  namespace = '@darius',
+  namespace = '@alice',
   port = 0,
   peers = [],
   relay = null,   // multiaddr string of a circuit relay server
@@ -355,7 +355,7 @@ export async function createWikiNode({
   /**
    * What this node can say about itself. `role` matters because an empty
    * `peers` list is not a misconfiguration: in the standard layout the Pi
-   * holds a relay reservation and Lukas dials IT. A checker that reads
+   * holds a relay reservation and the peer dials IT. A checker that reads
    * WIKI_PEERS and concludes "no peer configured" is wrong about the
    * listener — it has to look at who is actually subscribed instead.
    */

@@ -13,7 +13,7 @@
 import { writeFile, mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
-const WIKI_ROOT = resolve(process.env.WIKI_ROOT ?? '/home/darius/social-llm-wiki/wiki')
+const WIKI_ROOT = resolve(process.env.WIKI_ROOT ?? './wiki')
 const TRIGGERS_DIR = join(WIKI_ROOT, 'inbox', 'triggers')
 
 // Stdin: PostToolUse payload from Claude Code

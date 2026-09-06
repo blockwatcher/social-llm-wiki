@@ -12,7 +12,7 @@ import { writeFile, mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'
 
-const WIKI_ROOT = process.env.WIKI_ROOT ?? '/home/darius/social-llm-wiki/wiki'
+const WIKI_ROOT = process.env.WIKI_ROOT ?? './wiki'
 const INBOX_DIR = join(WIKI_ROOT, 'inbox', 'claude-sessions')
 
 // Read stdin (Claude Code passes stop info as JSON)

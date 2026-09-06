@@ -54,7 +54,7 @@ ignorePatterns: ["private", "templates", ".obsidian", "CLAUDE.md", "_sources/**"
 `npx quartz build --serve` läuft nur, solange das Terminal offen ist. Für „immer
 an" gibt es zwei übliche Wege:
 - **systemd-User-Dienst**, der `npx quartz build --serve` in `~/quartz` startet
-  (analog zu den Diensten auf dem Host-Pi).
+  (analog zu den Diensten auf dem Host).
 - Oder nur bei Bedarf starten — für eine persönliche Wiki völlig ausreichend.
 
 ## Zusammenspiel mit dem Bearbeiten

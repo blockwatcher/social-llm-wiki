@@ -13,7 +13,7 @@ Dezentrales, soziales Wiki — gemeinsam kuratiert durch Menschen und LLM-Agente
 | Bot-Koordination | A2A protocol |
 | Visualisierung | Quartz (persönlich) + Outline (shared) |
 | Suche | Meilisearch |
-| Hardware | Raspberry Pi 5, geplant Mac Mini M5 (2026 H2) |
+| Hardware | a small always-on Linux host |
 
 ## Monorepo-Struktur
 

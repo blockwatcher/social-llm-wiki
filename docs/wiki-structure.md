@@ -25,7 +25,7 @@ wiki/
     bildung/  daten/  personen/  projekte/  reisen/
     technik/  urlaub/  wissen/
     social/            shared areas, one folder per group
-      darius-lukas/
+      alice-bob/
 ```
 
 There are **no per-person namespaces**. One person owns this wiki; the shared parts
@@ -63,8 +63,8 @@ it. Prefer an existing one unless a topic genuinely has nowhere to go.
 address pages by filename stem, not by path. Two pages named `uebersicht.md` in
 different folders collide, and one silently drops out of the index — this has happened.
 
-Prefix instead of nesting the ambiguity away: `laermzentrale-uebersicht.md`, not
-`laermzentrale/uebersicht.md`. `wiki_write_page` rejects a slug already taken and
+Prefix instead of nesting the ambiguity away: `weather-station-overview.md`, not
+`weather-station/overview.md`. `wiki_write_page` rejects a slug already taken and
 suggests a more specific one; the weekly lint reports collisions that got in another way.
 
 Slugs are lowercase, digits and hyphens. Dates are ISO 8601. Tags are lowercase and
@@ -79,15 +79,15 @@ break things when done wrong:
 
 **Quote anything with YAML-reserved characters.** A value starting with `@`, or
 containing `:`, em-dashes, or brackets, must be double-quoted. An unquoted
-`author: @darius` once blocked the Quartz rebuild for days, and the error message
+`author: @alice` once blocked the Quartz rebuild for days, and the error message
 pointed at the wrong line.
 
 ```yaml
 ---
-title: "Lärmzentrale — Immissionsschutz"   # em-dash → quoted
-author: "@darius"                          # leading @ → quoted
+title: "Weather Station — Sensor Calibration"   # em-dash → quoted
+author: "@alice"                          # leading @ → quoted
 category: technik
-tags: [akustik, iso-9613]
+tags: [sensors, calibration]
 updated: 2026-08-11
 ---
 ```

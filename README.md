@@ -43,7 +43,7 @@ docs/
 ### `packages/sync` — P2P Sync Layer ✓
 
 Conflict-free, real-time wiki synchronization over a P2P network.
-**Production-ready and tested** between Raspberry Pi 5 and a Hetzner cloud server.
+**Production-ready and tested** between a small Linux host and a cloud server.
 
 **Stack:** Yjs CRDTs + libp2p (TCP / Yamux / Noise) + GossipSub + Circuit Relay v2
 
@@ -64,7 +64,7 @@ import { createWikiNode } from '@social-llm-wiki/sync'
 
 const { node, doc, pages, multiaddr, stop } = await createWikiNode({
   wikiRoot: '/path/to/wiki',
-  namespace: '@darius',
+  namespace: '@alice',
   port: 0,                    // TCP port (0 = random)
   peers: ['<multiaddr>'],     // peers to dial on startup
   relay: '<relay-multiaddr>', // optional: circuit relay for NAT traversal
@@ -178,14 +178,14 @@ See [`docs/memory-architecture.md`](docs/memory-architecture.md) for the full mo
 ## Wiki Folder Structure
 
 ```
-wiki/@darius/
+wiki/@alice/
   concepts/   — core concepts, heavily interlinked
   sources/    — source summaries with backlinks
   data/       — structured evidence and references
   output/     — insights generated from gap analysis
   gaps/       — gap analysis reports (auto-generated)
   reisen/     — travel pages
-  notizen/    — free notes
+  notes/    — free notes
   projekte/   — project pages
 ```
 
@@ -225,7 +225,7 @@ see [docs/sync-architecture.md](docs/sync-architecture.md#observability--statusj
 ```bash
 WIKI_ROOT=/path/to/wiki node -e "
   import('./packages/sync/src/index.js').then(({ createWikiNode }) =>
-    createWikiNode({ wikiRoot: process.env.WIKI_ROOT, namespace: '@darius' })
+    createWikiNode({ wikiRoot: process.env.WIKI_ROOT, namespace: '@alice' })
   )
 "
 ```
@@ -264,7 +264,7 @@ See [`packages/edit-server/README.md`](packages/edit-server/README.md) for Quart
 
 ### Systemd Services
 
-For always-on deployment on a Raspberry Pi or server:
+For always-on deployment on an always-on host:
 
 ```bash
 # File-watch channel (persistent)
@@ -290,7 +290,7 @@ Service files are in the repo root (`wiki-file-watch.service`, `wiki-review.serv
   - [x] Bidirectional file-bridge (Yjs ↔ filesystem)
   - [x] Binary state persistence with debounced saves
   - [x] Circuit Relay v2 transport (NAT traversal)
-  - [x] **Real-world test: RPi 5 ↔ Hetzner server, bidirectional sync confirmed**
+  - [x] **Real-world test: host ↔ cloud relay, bidirectional sync confirmed**
 - [x] `packages/llm-layer` — LLM ingest + review loop
   - [x] `ingest()` — raw → inbox via Claude (prompt caching)
   - [x] `runReview()` — inbox → review/candidates (batched LLM call)
@@ -314,7 +314,7 @@ Service files are in the repo root (`wiki-file-watch.service`, `wiki-review.serv
 
 ## Hardware
 
-Primary: Raspberry Pi 5 (8 GB)
+Primary: a small always-on Linux host
 Planned: Mac Mini M5 (2026 H2)
 
-The sync layer runs comfortably on RPi 5 — Yjs state is compact, libp2p is lightweight.
+The sync layer runs comfortably on small hardware — Yjs state is compact, libp2p is lightweight.

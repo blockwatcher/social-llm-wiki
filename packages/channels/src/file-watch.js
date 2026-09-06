@@ -45,11 +45,11 @@ async function processFile(filePath, { wikiRoot, namespace, doneDir }) {
  * @param {object} opts
  * @param {string} opts.dropDir    - Directory to watch for dropped files
  * @param {string} opts.wikiRoot   - Wiki root directory
- * @param {string} [opts.namespace]  - User namespace (default: '@darius')
+ * @param {string} [opts.namespace]  - User namespace (default: '@alice')
  * @param {AbortSignal} [opts.signal] - AbortSignal to stop watching
  * @returns {Promise<void>} Resolves when the watcher is stopped
  */
-export async function startFileWatch({ dropDir, wikiRoot, namespace = '@darius', signal }) {
+export async function startFileWatch({ dropDir, wikiRoot, namespace = '@alice', signal }) {
   await mkdir(dropDir, { recursive: true })
   const doneDir = join(dropDir, '.done')
 

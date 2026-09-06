@@ -13,7 +13,7 @@ Beides zusammen heißt: ein Tippfehler im Frontmatter kann die gerenderte Wiki
 
 ## Was passiert ist (damit klar ist, wogegen das hilft)
 
-**Der laute Ausfall.** Eine unquotete Zeile — `author: @darius`, wobei `@` in YAML
+**Der laute Ausfall.** Eine unquotete Zeile — `author: @alice`, wobei `@` in YAML
 kein Token beginnen darf — ließ den Build scheitern. Der automatische Rebuild lief
 weiter, schlug weiter fehl, und die gerenderte Wiki blieb **tagelang** auf dem alten
 Stand. Erschwerend: der Quartz-Fehler zeigte auf die *nächste* Zeile.

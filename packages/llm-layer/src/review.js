@@ -67,7 +67,7 @@ async function markPromoted(filePath) {
  * @param {number} [opts.maxEntries] - Max inbox entries to review per run (default: 20)
  * @returns {Promise<{ promoted: string[], skipped: string[] }>}
  */
-export async function runReview({ wikiRoot, namespace = '@darius', maxEntries = 20 }) {
+export async function runReview({ wikiRoot, namespace = '@alice', maxEntries = 20 }) {
   const inboxDir = join(wikiRoot, 'inbox')
   const reviewDir = join(wikiRoot, 'review', 'candidates')
   await mkdir(reviewDir, { recursive: true })

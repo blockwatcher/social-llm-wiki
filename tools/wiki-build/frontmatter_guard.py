@@ -2,7 +2,7 @@
 """
 Frontmatter-Guard — kaputte Seiten isolieren, statt den Build sterben zu lassen.
 
-Am 18.05.2026 hat eine einzige Zeile (`author: @darius`, unquotet) den
+Am 18.05.2026 hat eine einzige Zeile (`author: @alice`, unquotet) den
 Quartz-Rebuild tagelang blockiert und die gerenderte Wiki eingefroren. Das
 Muster stammt von OpenWiki: ein defektes Element degradiert in-place, der Build
 läuft weiter, und der Fehler bleibt sichtbar statt alles mitzureißen.

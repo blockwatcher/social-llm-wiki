@@ -1,4 +1,4 @@
-# Social-Wiki — Überblick für Lukas
+# Social-Wiki — Überblick für den Peer
 
 Wie das gemeinsame Wiki funktioniert und wie du es benutzt. Für die reine
 Installation siehe [README.md](./README.md); dieses Dokument erklärt das *Warum*
@@ -6,13 +6,13 @@ und *Wie*.
 
 ## Was das ist
 
-Ein gemeinsamer Wiki-Bereich **darius-lukas** — Themen frei (u. a. Lärmzentrale
-und go-Rechenkern, aber alles Weitere genauso), den du und dein Partner zusammen
+Ein gemeinsamer Wiki-Bereich **alice-bob** — Themen frei (u. a. Weather Station
+und Route Planner, aber alles Weitere genauso), den du und dein Partner zusammen
 pflegt. Es gibt keinen zentralen Server, kein Cloud-Konto und keinen Login: Jeder
 von euch hat eine **lokale Kopie** der Seiten, und Änderungen gleichen sich
 automatisch über eine verschlüsselte Peer-to-Peer-Verbindung ab.
 
-Wichtig: Geteilt wird **nur** euer Bereich `pages/social/darius-lukas/`. `social/`
+Wichtig: Geteilt wird **nur** euer Bereich `pages/social/alice-bob/`. `social/`
 ist dabei nur der Sammelordner für geteilte Bereiche — jeder Bereich darin ist ein
 eigener, isolierter Sync-Namespace. Die private Wiki des Hosts (und alles außerhalb
 eures Bereichs) bleibt komplett bei ihm.
@@ -20,10 +20,10 @@ eures Bereichs) bleibt komplett bei ihm.
 ## Wie es funktioniert (in einem Bild)
 
 ```
-   Dein Rechner                 Hetzner-Relay              Host-Raspberry-Pi
+   Dein Rechner                 Relay              Host-Raspberry-Pi
  ┌────────────────┐           (nur Treffpunkt,           ┌─────────────────────┐
- │ ~/wiki-social  │  libp2p    kennt keine Inhalte)      │ social/darius-lukas/ │
- │  …darius-lukas │◄─────────►  46.225.213.61:4001  ◄───►│ der Live-Wiki        │
+ │ ~/wiki-social  │  libp2p    kennt keine Inhalte)      │ social/alice-bob/ │
+ │  …alice-bob │◄─────────►  203.0.113.10:4001  ◄───►│ der Live-Wiki        │
  │   (Kopie)      │  (Noise-                             │                      │
  │  Sync-Node     │  verschlüsselt)                      │  Quartz :8080        │
  │  + Claude Code │                                      │  Edit-Server :7800   │
@@ -31,12 +31,12 @@ eures Bereichs) bleibt komplett bei ihm.
 ```
 
 - **Sync-Node**: Ein kleines Node-Programm auf deinem Rechner (`social-sync-node.mjs`).
-  Es hält deine lokale Kopie von `social/darius-lukas/` aktuell. Solange es läuft,
+  Es hält deine lokale Kopie von `social/alice-bob/` aktuell. Solange es läuft,
   siehst du die Änderungen des Partners und er deine.
-- **Relay** (auf einem Hetzner-Server): Nur der *Treffpunkt*, über den sich eure
+- **Relay** (auf einem Cloud-Server): Nur der *Treffpunkt*, über den sich eure
   beiden Rechner finden (beide hinter Heim-Router/NAT). Der Relay leitet den
   verschlüsselten Verkehr weiter, kann die Inhalte aber nicht lesen.
-- **Namespace**: Euer Bereich `darius-lukas` ist ein eigenes Yjs-Doc + GossipSub-Topic.
+- **Namespace**: Euer Bereich `alice-bob` ist ein eigenes Yjs-Doc + GossipSub-Topic.
   Ein späterer, anderer geteilter Bereich wäre ein separater Namespace — von eurem
   isoliert.
 - **CRDT (Yjs)**: Führt gleichzeitige Änderungen konfliktfrei zusammen. Bei
@@ -50,11 +50,11 @@ Alle drei Wege schreiben dieselben Dateien und synchronisieren automatisch:
 
 1. **Claude Code + MCP (empfohlen)** — der eigentliche Zweck. In Claude Code hast
    du `wiki_write_page`. Du sagst dem Agenten z. B. „leg eine Seite zu X an" (optional
-   in einem Unterordner wie `laermzentrale`) — er schreibt sie mit `author: "@lukas"`.
+   in einem Unterordner wie `weather-station`) — er schreibt sie mit `author: "@bob"`.
    Lesen/Suchen mit `wiki_read` / `wiki_search`. Setup im README.
 
 2. **Direkt als Markdown-Datei** — mit jedem Editor eine `.md` in
-   `~/wiki-social/pages/social/darius-lukas/[<thema>/]` anlegen. Der Sync-Node
+   `~/wiki-social/pages/social/alice-bob/[<thema>/]` anlegen. Der Sync-Node
    verteilt es.
 
 3. **(Auf der Host-Seite) über die Quartz-Weboberfläche** — dort kann man Seiten
@@ -81,10 +81,10 @@ eine Seite angefasst haben.
   kann die zuletzt gespeicherte Fassung die andere überschreiben. Bei getrennten
   Seiten kein Thema — kurz absprechen, wenn ihr an derselben sitzt.
 - **Links in die private Wiki des Hosts** funktionieren bei dir nicht: `[[…]]`, die
-  auf Seiten außerhalb von `darius-lukas` zeigen, hast du lokal nicht — der Text
+  auf Seiten außerhalb von `alice-bob` zeigen, hast du lokal nicht — der Text
   kommt an, nur der Querverweis ist tot. Für geteiltes Wissen die Inhalte in euren
   Bereich schreiben.
-- **Nur `pages/social/darius-lukas/`** ist geteilt. Leg dort nichts Privates ab.
+- **Nur `pages/social/alice-bob/`** ist geteilt. Leg dort nichts Privates ab.
 - **Noch keine Zugriffskontrolle**: Wer Relay- und Peer-Adressen kennt, kann sich
   verbinden und schreiben. Adressen (im README) daher wie einen Zugangsschlüssel
   behandeln — **nicht öffentlich teilen**. Eine echte Berechtigungsschicht (DID/UCAN)

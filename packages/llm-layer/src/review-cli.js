@@ -9,7 +9,7 @@ import { runReview } from './review.js'
 import { resolve } from 'node:path'
 
 const wikiRoot = resolve(process.env.WIKI_ROOT ?? process.argv[2] ?? './wiki')
-const namespace = process.env.WIKI_NAMESPACE ?? '@darius'
+const namespace = process.env.WIKI_NAMESPACE ?? '@alice'
 
 const { promoted, skipped } = await runReview({ wikiRoot, namespace })
 

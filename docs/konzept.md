@@ -50,9 +50,9 @@ Teil des Wikis bleibt außen vor.
 
 ```
 pages/social/
-  darius-lukas/        erste Gruppe
-    go-rechenkern/
-    laermzentrale/
+  alice-bob/        erste Gruppe
+    route-planner/
+    weather-station/
 ```
 
 Eine neue Gruppe = ein neuer Ordner + ein Sync-Node mit passendem
@@ -89,7 +89,7 @@ Yjs als CRDT, libp2p 3.x als Transport, GossipSub zur Verteilung. Topic pro
 Namespace: `social-llm-wiki/v1/<namespace>`.
 
 Weil beide Seiten hinter NAT sitzen, läuft die Verbindung über einen
-**Circuit-Relay** (libp2p circuit-relay-v2) auf einem Hetzner-Server. Der Relay
+**Circuit-Relay** (libp2p circuit-relay-v2) auf einem Cloud-Server. Der Relay
 vermittelt nicht nur, er trägt auch den Datenverkehr — sein Default-Limit
 (~128 KB / 2 min) ist dafür abgeschaltet, was bei Wiki-Textmengen unkritisch ist.
 
@@ -161,7 +161,7 @@ vor jeder Route, auch vor `/health` — das gab vorher unauthentifiziert den
 Auslieferungszustand, aber nicht der hier gefahrene.
 
 Clients schicken `Authorization: Bearer <token>`. Betroffen sind nur HTTP-Clients —
-wer den Server per stdio startet (die lokale `.mcp.json`, Lukas' Setup), braucht
+wer den Server per stdio startet (die lokale `.mcp.json`, the peer's setup), braucht
 keinen Token.
 
 ### Laufende Dienste

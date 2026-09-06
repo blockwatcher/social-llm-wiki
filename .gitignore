@@ -3,3 +3,21 @@ dist/
 .env
 *.local
 logs/
+
+# --- Lokale Wiki-Inhalte, niemals in dieses oeffentliche Repo ---------------
+# Der Baum unter wiki/ ist bei einer echten Installation ein LIVE-Wiki: dort
+# landen Sitzungsmitschriften, Projektnotizen und alles, was per Ingest
+# hereinkommt. Am 06.09.2026 lagen hier untracked reale Projektunterlagen —
+# ein beilaeufiges `git add -A` haette sie veroeffentlicht.
+#
+# Versioniert bleibt nur das Beispiel unter wiki/@alice/, damit das Format
+# sichtbar ist. Alles andere ist Inhalt der Installation, nicht des Projekts.
+wiki/*
+!wiki/@alice/
+!wiki/@alice/**
+!wiki/inbox/
+wiki/inbox/*
+!wiki/inbox/claude-sessions/
+!wiki/inbox/claude-sessions/**
+!wiki/inbox/triggers/
+!wiki/inbox/triggers/**

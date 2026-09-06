@@ -58,7 +58,7 @@ does. Options, in increasing order of work:
 3. The shared branch replicates as a Git repo and the CRDT handles only live
    editing — closest to OKF, biggest change.
 
-Option 1 exists incidentally as of 2026-09-06 on the Pi, because the whole
+Option 1 exists incidentally as of 2026-09-06 on the host, because the whole
 memory tree became a Git repo that day. That is a one-sided accident, not a
 design — worth knowing before mistaking it for a solution.
 

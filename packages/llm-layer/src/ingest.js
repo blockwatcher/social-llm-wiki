@@ -37,7 +37,7 @@ function dateParts(now) {
 }
 
 export async function ingest(raw, options = {}) {
-  const { wikiRoot, channel = 'notes', namespace = '@darius', title = '', tags = [] } = options
+  const { wikiRoot, channel = 'notes', namespace = '@alice', title = '', tags = [] } = options
 
   const now = new Date()
   const { dateStr, timeStr } = dateParts(now)

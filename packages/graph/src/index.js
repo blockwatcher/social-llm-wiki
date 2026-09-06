@@ -6,7 +6,7 @@
  * unconnected areas of knowledge and generates prompts for Agent1 to explore.
  *
  * CLI usage:
- *   WIKI_ROOT=./wiki node packages/graph/src/index.js [@darius]
+ *   WIKI_ROOT=./wiki node packages/graph/src/index.js [@alice]
  */
 
 import { parseWiki } from './parse.js'

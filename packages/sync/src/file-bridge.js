@@ -74,7 +74,7 @@ async function loadFilesIntoDoc(wikiDir, doc, pages, gate) {
  *
  * @param {Y.Doc} doc
  * @param {Y.Map} pages
- * @param {string} wikiDir  - namespace directory, e.g. wiki/@darius
+ * @param {string} wikiDir  - namespace directory, e.g. wiki/@alice
  * @param {object} [opts]
  * @param {(key: string, content: string) => Promise<string|null>} [opts.gate]
  *        Reason to withhold the page, or null to publish. Default: publish everything.

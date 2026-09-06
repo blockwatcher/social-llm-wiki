@@ -49,13 +49,13 @@ Keys are paths relative to the group directory.
 ```
 Y.Doc
   └── pages: Y.Map
-        ├── "go-rechenkern/go-rechenkern-uebersicht.md"  → Y.Text
-        ├── "laermzentrale/laermzentrale-uebersicht.md"  → Y.Text
+        ├── "route-planner/route-planner-overview.md"  → Y.Text
+        ├── "weather-station/weather-station-overview.md"  → Y.Text
         └── ...
 ```
 
 **One namespace per shared group.** The namespace name is the group name
-(`darius-lukas`), and it determines both the Yjs document and the GossipSub topic.
+(`alice-bob`), and it determines both the Yjs document and the GossipSub topic.
 Groups are therefore isolated from each other: a peer in one group receives nothing
 from another.
 
@@ -69,7 +69,7 @@ Every local change to a `Y.Text` produces a compact binary delta, published to t
 namespace's topic:
 
 ```
-topic: social-llm-wiki/v1/darius-lukas
+topic: social-llm-wiki/v1/alice-bob
 ```
 
 Origin tracking (`'remote'`) prevents re-broadcasting received updates.
@@ -161,7 +161,7 @@ deletion of everything, so the old restore behaviour stands there and says so in
 Yjs state is saved as a binary snapshot, debounced 2 s:
 
 ```
-<stateDir>/darius_lukas.bin     ← namespace name, non-alphanumerics replaced
+<stateDir>/alice_bob.bin     ← namespace name, non-alphanumerics replaced
 <stateDir>/node-id.key          ← Ed25519 identity
 <stateDir>/blocked-<ns>.json    ← pages withheld by the publish gate
 ```
@@ -184,7 +184,7 @@ alive?" had to infer it from the outside — process running, file timestamps,
 
 **Those inferences are wrong in a way that is hard to notice.** An empty
 `WIKI_PEERS` looks like a misconfiguration but is *correct* on the listener:
-in the standard layout the Pi holds the relay reservation and the other side
+in the standard layout the host holds the relay reservation and the other side
 dials it. An external checker built on that assumption reported "no peer
 configured" against a perfectly good setup. And the CRDT state file's mtime
 moves on local edits too, so it cannot distinguish "peer is quiet" from
@@ -197,7 +197,7 @@ never sees a half-written document:
 
 ```json
 {
-  "namespace": "darius-lukas",
+  "namespace": "alice-bob",
   "peerId": "12D3KooW…",
   "role": "listener-via-relay",
   "connectedPeers": ["12D3KooW…"],
@@ -216,7 +216,7 @@ never sees a half-written document:
 | `lastRemoteUpdateAt` | last update received *from* the group, not "a file changed" |
 | `updatedAt` | if this stops advancing, the node is hung — a running process is not a working one |
 
-The example above is the real state of the Pi on 2026-09-06 and reads exactly
+The example above is the real state of a listener node on 2026-09-06 and reads exactly
 right: relay reserved, circuit address published, **and nobody in the group**.
 The counterpart is missing, not the configuration.
 
@@ -284,7 +284,7 @@ import { createWikiNode } from '@social-llm-wiki/sync'
 
 const { node, doc, pages, multiaddr, stop } = await createWikiNode({
   wikiRoot:  '/…/wiki/pages/social',  // parent of the group folder
-  namespace: 'darius-lukas',          // group = Yjs doc + GossipSub topic
+  namespace: 'alice-bob',          // group = Yjs doc + GossipSub topic
   pagesRoot: '/…/wiki/pages',         // enables the publish gate
   stateDir:  '~/.local/state/…',      // keep binary state out of the wiki tree
   keyFile:   '~/.local/state/…/node-id.key',
@@ -306,12 +306,12 @@ parent unless told otherwise.
 
 ## Production Deployment
 
-One node on the Raspberry Pi, one on the collaborator's machine, a relay on a Hetzner
+One node on the always-on host, one on the collaborator's machine, a relay on a cloud
 server. Both nodes have stable PeerIDs from their key files, so dial addresses stay valid
-across restarts. The Pi node is scoped to `pages/social/` and runs as a systemd user unit
+across restarts. The listener node is scoped to `pages/social/` and runs as a systemd user unit
 (`wiki-social-sync.service`).
 
-The user journal is not persisted on the Pi, so the unit logs to files
+The user journal is not persisted on the host, so the unit logs to files
 (`logs/social-sync.log`, `logs/social-sync.error.log`). Withheld pages and connection
 transitions would otherwise be invisible.
 

@@ -24,7 +24,7 @@ Together they implement the short-term / long-term memory flow described in
 Session starts
     │
     ▼
-session-start.js ──► reads wiki/@darius/ ──► Claude sees wiki as context
+session-start.js ──► reads wiki/@alice/ ──► Claude sees wiki as context
     │
     │   … session runs …
     │
@@ -46,17 +46,17 @@ Agent1 LLM-Review ──► review/candidates/ ──► user approves ──►
 **Claude Code event:** `SessionStart` (fires on `startup` and `resume`)
 
 At the start of every session, this hook reads the most recently modified
-Markdown pages from `wiki/@darius/` (or your configured namespace) and
+Markdown pages from `wiki/@alice/` (or your configured namespace) and
 returns them to Claude Code as `additionalContext`. Claude sees these pages
 as background knowledge before the first message — no manual copy-paste needed.
 
 **What Claude receives:**
 
 ```
-## Wiki Memory (@darius)
-_8 pages loaded from social-llm-wiki/wiki/@darius/_
+## Wiki Memory (@alice)
+_8 pages loaded from social-llm-wiki/wiki/@alice/_
 
-### notizen/social-llm-wiki.md
+### notes/social-llm-wiki.md
 # Social LLM Wiki
 Dezentrales Wiki mit Yjs CRDTs + libp2p GossipSub. [...]
 
@@ -74,7 +74,7 @@ Pages are ordered by last-modified date (most recent first).
 | Variable | Default | Description |
 |---|---|---|
 | `WIKI_ROOT` | `…/social-llm-wiki/wiki` | Absolute path to the wiki root directory |
-| `WIKI_NAMESPACE` | `@darius` | Namespace subfolder to load (e.g. `@soenke`, `groups/hiking`) |
+| `WIKI_NAMESPACE` | `@alice` | Namespace subfolder to load (e.g. `@carol`, `groups/hiking`) |
 | `WIKI_MAX_PAGES` | `10` | Maximum number of pages to include in context |
 
 You can load multiple namespaces by running the hook twice with different
@@ -101,14 +101,14 @@ channel: claude-session
 schema: text/session
 ingested: 2026-04-13T16:25:00Z
 session_id: abc12345-...
-cwd: /home/darius/social-llm-wiki
+cwd: /opt/social-llm-wiki
 ttl: 30d
 promoted: false
 ---
 
 # Claude Code Session — 2026-04-13 16:25:00
 
-**Working directory:** `/home/darius/social-llm-wiki`
+**Working directory:** `/opt/social-llm-wiki`
 **Session ID:** `abc12345-...`
 
 ## Last user messages
@@ -140,7 +140,7 @@ duplication, updates related pages).
 ```json
 {
   "type": "maintain",
-  "file": "/home/darius/social-llm-wiki/wiki/@darius/notizen/test.md",
+  "file": "/opt/social-llm-wiki/wiki/@alice/notes/test.md",
   "tool": "Write",
   "triggered": "2026-04-13T16:25:57.806Z"
 }
@@ -176,7 +176,7 @@ Minimal example (adjust paths to your actual clone location):
         "hooks": [
           {
             "type": "command",
-            "command": "WIKI_ROOT=/home/darius/social-llm-wiki/wiki WIKI_NAMESPACE=@darius node /home/darius/social-llm-wiki/hooks/session-start.js",
+            "command": "WIKI_ROOT=/opt/social-llm-wiki/wiki WIKI_NAMESPACE=@alice node /opt/social-llm-wiki/hooks/session-start.js",
             "timeout": 10000,
             "statusMessage": "Loading wiki context..."
           }
@@ -188,7 +188,7 @@ Minimal example (adjust paths to your actual clone location):
         "hooks": [
           {
             "type": "command",
-            "command": "WIKI_ROOT=/home/darius/social-llm-wiki/wiki node /home/darius/social-llm-wiki/hooks/session-stop.js",
+            "command": "WIKI_ROOT=/opt/social-llm-wiki/wiki node /opt/social-llm-wiki/hooks/session-stop.js",
             "timeout": 5000
           }
         ]
@@ -200,7 +200,7 @@ Minimal example (adjust paths to your actual clone location):
         "hooks": [
           {
             "type": "command",
-            "command": "WIKI_ROOT=/home/darius/social-llm-wiki/wiki node /home/darius/social-llm-wiki/hooks/post-wiki-edit.js",
+            "command": "WIKI_ROOT=/opt/social-llm-wiki/wiki node /opt/social-llm-wiki/hooks/post-wiki-edit.js",
             "timeout": 5000
           }
         ]
@@ -213,7 +213,7 @@ Minimal example (adjust paths to your actual clone location):
 ### Step 2 — Create your personal namespace
 
 ```bash
-mkdir -p /home/darius/social-llm-wiki/wiki/@darius/notizen
+mkdir -p /opt/social-llm-wiki/wiki/@alice/notizen
 ```
 
 Add your first wiki page and the hook will pick it up on the next session start.
@@ -231,19 +231,19 @@ without being explicitly asked.
 You can test each hook from the terminal before trusting them in a live session:
 
 ```bash
-cd /home/darius/social-llm-wiki
+cd /opt/social-llm-wiki
 
 # Test session-start (should print JSON with additionalContext)
-echo '{"session_id":"test","cwd":"/home/darius","source":"startup"}' \
+echo '{"session_id":"test","cwd":"/home/youruser","source":"startup"}' \
   | WIKI_ROOT=./wiki node hooks/session-start.js | jq .
 
 # Test session-stop (should create a file in wiki/inbox/claude-sessions/)
-echo '{"session_id":"test-abc","cwd":"/home/darius"}' \
+echo '{"session_id":"test-abc","cwd":"/home/youruser"}' \
   | WIKI_ROOT=./wiki node hooks/session-stop.js
 ls wiki/inbox/claude-sessions/
 
 # Test post-wiki-edit (should create a trigger in wiki/inbox/triggers/)
-echo '{"tool_name":"Write","tool_input":{"file_path":"'$(pwd)'/wiki/@darius/notizen/test.md"}}' \
+echo '{"tool_name":"Write","tool_input":{"file_path":"'$(pwd)'/wiki/@alice/notes/test.md"}}' \
   | WIKI_ROOT=./wiki node hooks/post-wiki-edit.js
 ls wiki/inbox/triggers/
 ```
@@ -282,6 +282,6 @@ Full Claude Code hook documentation: `claude hooks` or `/hooks` in-session.
 - **Cleanup script**: TTL enforcement for `inbox/` entries (delete after 30d)
 - **Smarter context loading**: Instead of recency, use keyword matching against
   the current working directory or recent conversation to load *relevant* pages
-- **Multi-namespace**: Load both `@darius/` and `groups/hiking/` in one session
+- **Multi-namespace**: Load both `@alice/` and `groups/hiking/` in one session
 - **Review notification**: After `session-stop.js` accumulates N entries,
   trigger a Matrix message prompting Agent1's LLM-review step

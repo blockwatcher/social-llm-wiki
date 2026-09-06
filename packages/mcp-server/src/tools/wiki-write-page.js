@@ -5,7 +5,7 @@ import { join, relative, resolve, sep } from 'node:path'
  * wiki_write_page — Create or update a page in a shared wiki group.
  *
  * Writes DIRECTLY into pages/social/<group>/, the collaboratively-synced area
- * (default group: darius-lukas). Any topic is allowed — organize freely with an
+ * (default group: alice-bob). Any topic is allowed — organize freely with an
  * optional subfolder. Each group under social/ is its own P2P sync namespace, so
  * pages here reach that group's peers and nothing else.
  *

@@ -48,17 +48,17 @@ Nützlich um zu erkunden was im Wiki vorhanden ist.
 
 | Name | Typ | Pflicht | Beschreibung |
 |---|---|---|---|
-| `namespace` | string | nein | z.B. `@darius`, `@soenke`, `groups/hiking`. Leer = alle. |
+| `namespace` | string | nein | z.B. `@alice`, `@carol`, `groups/hiking`. Leer = alle. |
 | `subpath` | string | nein | Unterordner, z.B. `reisen` oder `notizen`. |
 
 **Beispiel-Aufruf:**
 ```
-wiki_list(namespace="@darius", subpath="reisen")
+wiki_list(namespace="@alice", subpath="reisen")
 ```
 
 **Beispiel-Ausgabe:**
 ```
-## Wiki — @darius/reisen
+## Wiki — @alice/reisen
 _2 Seite(n)_
 
 - **zugspitze-2026.md** — Zugspitze via Höllental
@@ -75,11 +75,11 @@ Liest eine einzelne Wiki-Seite und gibt den vollständigen Markdown-Inhalt zurü
 
 | Name | Typ | Pflicht | Beschreibung |
 |---|---|---|---|
-| `path` | string | ja | Relativer Pfad ab Wiki-Root, z.B. `@darius/notizen/social-llm-wiki.md` |
+| `path` | string | ja | Relativer Pfad ab Wiki-Root, z.B. `@alice/notes/social-llm-wiki.md` |
 
 **Beispiel-Aufruf:**
 ```
-wiki_read(path="@darius/notizen/social-llm-wiki.md")
+wiki_read(path="@alice/notes/social-llm-wiki.md")
 ```
 
 **Beispiel-Ausgabe:**
@@ -108,19 +108,19 @@ Gibt Treffer mit Kontext-Ausschnitten zurück, sortiert nach Trefferanzahl.
 | Name | Typ | Pflicht | Beschreibung |
 |---|---|---|---|
 | `query` | string | ja | Suchbegriff oder Phrase, z.B. `libp2p` oder `Zugspitze` |
-| `namespace` | string | nein | Suche einschränken, z.B. `@darius`. Leer = Wiki-weit. |
+| `namespace` | string | nein | Suche einschränken, z.B. `@alice`. Leer = Wiki-weit. |
 
 **Beispiel-Aufruf:**
 ```
-wiki_search(query="libp2p", namespace="@darius")
+wiki_search(query="libp2p", namespace="@alice")
 ```
 
 **Beispiel-Ausgabe:**
 ```
-## Suchergebnisse für „libp2p" (@darius)
+## Suchergebnisse für „libp2p" (@alice)
 _2 Treffer_
 
-### notizen/social-llm-wiki.md _(3×)_
+### notes/social-llm-wiki.md _(3×)_
 > …Dezentrales Wiki mit Yjs CRDTs + libp2p GossipSub. PoC läuft…
 
 ### projekte/poc-notes.md _(1×)_
@@ -146,7 +146,7 @@ Langzeitgedächtnis (`wiki/`) promoten wird.
 | `title` | string | nein | Titel der Notiz |
 | `channel` | string | nein | Kategorie: `notes`, `tasks`, `research`, ... Default: `notes` |
 | `tags` | string[] | nein | Tags, z.B. `["projekt", "libp2p"]` |
-| `namespace` | string | nein | Autor-Namespace, z.B. `@darius`. Default: `@darius` |
+| `namespace` | string | nein | Autor-Namespace, z.B. `@alice`. Default: `@alice` |
 
 **Beispiel-Aufruf:**
 ```
@@ -164,7 +164,7 @@ wiki_write_inbox(
 ---
 channel: research
 schema: text/note
-author: @darius
+author: @alice
 ingested: 2026-04-13T16:30:00Z
 title: Idee: Email-Ingest-Channel
 tags: ["email", "ingest", "auto"]
@@ -184,7 +184,7 @@ IMAP-Polling auf bestimmte Absender einschränken...
 ### Schritt 1 — Abhängigkeiten installieren
 
 ```bash
-cd /home/darius/social-llm-wiki
+cd /opt/social-llm-wiki
 npm install
 ```
 
@@ -197,9 +197,9 @@ In `~/.claude/settings.json` den Block `"mcpServers"` hinzufügen:
   "mcpServers": {
     "wiki": {
       "command": "node",
-      "args": ["/home/darius/social-llm-wiki/packages/mcp-server/src/index.js"],
+      "args": ["/opt/social-llm-wiki/packages/mcp-server/src/index.js"],
       "env": {
-        "WIKI_ROOT": "/home/darius/social-llm-wiki/wiki"
+        "WIKI_ROOT": "/opt/social-llm-wiki/wiki"
       }
     }
   }
@@ -222,9 +222,9 @@ Denselben Block einfügen:
   "mcpServers": {
     "wiki": {
       "command": "node",
-      "args": ["/home/darius/social-llm-wiki/packages/mcp-server/src/index.js"],
+      "args": ["/opt/social-llm-wiki/packages/mcp-server/src/index.js"],
       "env": {
-        "WIKI_ROOT": "/home/darius/social-llm-wiki/wiki"
+        "WIKI_ROOT": "/opt/social-llm-wiki/wiki"
       }
     }
   }
@@ -250,14 +250,14 @@ dort sollten `wiki_list`, `wiki_read`, `wiki_search`, `wiki_write_inbox` erschei
 ## Manuell testen
 
 ```bash
-cd /home/darius/social-llm-wiki
+cd /opt/social-llm-wiki
 
 # Tools auflisten
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
   | WIKI_ROOT=./wiki node packages/mcp-server/src/index.js 2>/dev/null | jq .
 
 # wiki_list aufrufen
-echo '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"wiki_list","arguments":{"namespace":"@darius"}}}' \
+echo '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"wiki_list","arguments":{"namespace":"@alice"}}}' \
   | WIKI_ROOT=./wiki node packages/mcp-server/src/index.js 2>/dev/null | jq .
 
 # wiki_search aufrufen
@@ -295,7 +295,7 @@ der MCP Server wird für gezielte Abfragen und das Schreiben in die Inbox genutz
 
 | Variable | Default | Beschreibung |
 |---|---|---|
-| `WIKI_ROOT` | `/home/darius/social-llm-wiki/wiki` | Absoluter Pfad zum Wiki-Verzeichnis |
+| `WIKI_ROOT` | `/opt/social-llm-wiki/wiki` | Absoluter Pfad zum Wiki-Verzeichnis |
 
 ---
 

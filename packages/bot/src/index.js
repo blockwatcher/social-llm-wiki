@@ -5,7 +5,7 @@
  * Jeder Bot hat eine eigene DID-Identität und UCAN-Berechtigungen.
  *
  * Bekannte Bots:
- *   - Agent1        — persönlicher Assistent (Darius)
+ *   - Agent1        — persönlicher Assistent (the owner)
  *   - Agent2 — Sönkes Bot
  */
 

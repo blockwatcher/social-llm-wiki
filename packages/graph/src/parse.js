@@ -16,7 +16,7 @@ const FRONTMATTER_TITLE_RE = /^title:\s*(.+)$/m
  * Returns a list of page objects with links and metadata.
  *
  * @param {string} wikiRoot
- * @param {string} namespace  - subfolder, e.g. "@darius" or "" for all
+ * @param {string} namespace  - subfolder, e.g. "@alice" or "" for all
  * @returns {Promise<Page[]>}
  */
 export async function parseWiki(wikiRoot, namespace = '') {

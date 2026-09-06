@@ -36,7 +36,7 @@ Browser → Edit Server (port 7800)  ← split-view editor + save
 ### Step 1 — Install dependencies
 
 ```bash
-cd /home/darius/social-llm-wiki
+cd /opt/social-llm-wiki
 npm install
 ```
 
@@ -106,7 +106,7 @@ The saved file is immediately picked up by:
 
 | Environment variable | Default | Description |
 |---|---|---|
-| `WIKI_ROOT` | `/home/darius/social-llm-wiki/wiki` | Absolute path to the wiki directory |
+| `WIKI_ROOT` | `/opt/social-llm-wiki/wiki` | Absolute path to the wiki directory |
 | `EDIT_PORT` | `7800` | Port the edit server listens on |
 | `QUARTZ_URL` | `http://localhost:8080` | Quartz URL — used for the "← Back" button |
 

@@ -12,8 +12,8 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { existsSync } from 'node:fs'
 
-const WIKI_ROOT = process.env.WIKI_ROOT ?? '/home/darius/social-llm-wiki/wiki'
-const NAMESPACE = process.env.WIKI_NAMESPACE ?? '@darius'
+const WIKI_ROOT = process.env.WIKI_ROOT ?? './wiki'
+const NAMESPACE = process.env.WIKI_NAMESPACE ?? '@alice'
 const MAX_PAGES = parseInt(process.env.WIKI_MAX_PAGES ?? '10')
 const MAX_CHARS_PER_PAGE = 600
 

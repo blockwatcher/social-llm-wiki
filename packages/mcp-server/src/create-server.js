@@ -18,7 +18,7 @@ import { wikiGraph } from './tools/wiki-graph.js'
 import { wikiGaps } from './tools/wiki-gaps.js'
 
 export const WIKI_ROOT = resolve(
-  process.env.WIKI_ROOT ?? '/home/darius/social-llm-wiki/wiki',
+  process.env.WIKI_ROOT ?? './wiki',
 )
 
 /**
@@ -26,7 +26,7 @@ export const WIKI_ROOT = resolve(
  * its own MCP server against its own copy, so the identity belongs to the
  * deployment, not to the model's guess at call time.
  */
-export const WIKI_AUTHOR = process.env.WIKI_AUTHOR ?? '@darius'
+export const WIKI_AUTHOR = process.env.WIKI_AUTHOR ?? '@alice'
 
 /**
  * Shared groups under pages/social/ this server may write to, first one being the
@@ -36,13 +36,13 @@ export const WIKI_AUTHOR = process.env.WIKI_AUTHOR ?? '@darius'
  * list; the older single-value `WIKI_SHARED_GROUP` still works.
  */
 export const WIKI_SHARED_GROUPS = (
-  process.env.WIKI_SHARED_GROUPS ?? process.env.WIKI_SHARED_GROUP ?? 'darius-lukas'
+  process.env.WIKI_SHARED_GROUPS ?? process.env.WIKI_SHARED_GROUP ?? 'alice-bob'
 )
   .split(',')
   .map((g) => g.trim())
   .filter(Boolean)
 
-export const WIKI_DEFAULT_GROUP = WIKI_SHARED_GROUPS[0] ?? 'darius-lukas'
+export const WIKI_DEFAULT_GROUP = WIKI_SHARED_GROUPS[0] ?? 'alice-bob'
 
 export function createWikiServer() {
   const server = new McpServer({
@@ -65,7 +65,7 @@ export function createWikiServer() {
         '"inbox" = unpromoted notes. Empty = whole wiki.',
       ),
       subpath: z.string().optional().describe(
-        'Optional further subfolder below `namespace`, e.g. "go-rechenkern".',
+        'Optional further subfolder below `namespace`, e.g. "route-planner".',
       ),
     },
     async ({ namespace, subpath }) =>
@@ -80,8 +80,8 @@ export function createWikiServer() {
     {
       path: z.string().describe(
         'Path to the page relative to the wiki root, exactly as wiki_list and ' +
-        `wiki_search report it, e.g. "pages/social/${WIKI_DEFAULT_GROUP}/go-rechenkern/` +
-        'go-rechenkern-uebersicht.md".',
+        `wiki_search report it, e.g. "pages/social/${WIKI_DEFAULT_GROUP}/route-planner/` +
+        'route-planner-uebersicht.md".',
       ),
     },
     async ({ path }) =>
@@ -130,7 +130,7 @@ export function createWikiServer() {
         'Tags as an array, e.g. ["project", "libp2p"].',
       ),
       namespace: z.string().optional().describe(
-        `Author namespace, e.g. "@darius". Omit unless the note is written on someone ` +
+        `Author namespace, e.g. "@alice". Omit unless the note is written on someone ` +
         `else's behalf — this server writes as ${WIKI_AUTHOR}.`,
       ),
     },
@@ -164,7 +164,7 @@ export function createWikiServer() {
         'Full Markdown body of the page (without frontmatter and without the top-level # title — those are generated).',
       ),
       folder: z.string().optional().describe(
-        'Optional subfolder within the group to organize by topic, e.g. "laermzentrale" or "go-rechenkern" or "notizen". Nested paths like "a/b" allowed. Omit for a top-level page.',
+        'Optional subfolder within the group to organize by topic, e.g. "weather-station" or "route-planner" or "notizen". Nested paths like "a/b" allowed. Omit for a top-level page.',
       ),
       tags: z.array(z.string()).optional().describe('Tags, e.g. ["tifl", "messsystem"].'),
       author: z.string().optional().describe(

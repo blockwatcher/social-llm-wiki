@@ -12,7 +12,7 @@ siehe [PRIVATE-WIKI.md](../PRIVATE-WIKI.md).)
 
 Aus diesem Repo:
 ```bash
-bash lukas-setup/quickstart/scaffold-wiki.sh ~/mein-wiki
+bash peer-setup/quickstart/scaffold-wiki.sh ~/mein-wiki
 ```
 Das erzeugt in `~/mein-wiki`:
 - `SCHEMA.md` — die Regeln (Seitenformat, Kategorien)
