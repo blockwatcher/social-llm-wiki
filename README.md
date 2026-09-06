@@ -326,18 +326,21 @@ Service files are in the repo root (`wiki-file-watch.service`, `wiki-review.serv
 
 ### Planned
 
-- [ ] `packages/identity` — DID schema (Agent1, Agent2) + UCAN authorization
-- [ ] `packages/bot` — A2A bot coordination protocol
-- [ ] Auto-ingest channels: email-imap, Matrix, RSS, GPS tracks, voice memos
-- [ ] LLM review notifications (Matrix)
-- [ ] Shared namespaces (`groups/`) with multi-user sync
-- [ ] Meilisearch full-text search integration
+- [ ] Auto-ingest channels beyond file-watch: email-imap, RSS, GPS tracks, voice memos
+- [ ] LLM review notifications
+- [ ] Authorization beyond the current path scope — see the open points in `docs/konzept.md`
+
+### Dropped, not pending
+
+DIDs, UCAN, A2A bot coordination, Meilisearch and Outline were part of the first
+draft and are **not** coming — `packages/identity` and `packages/bot` are leftover
+skeletons. Each was replaced by something simpler that is already in place;
+the reasons are in [docs/konzept.md](docs/konzept.md#verworfen-und-offen).
 
 ---
 
 ## Hardware
 
-Primary: a small always-on Linux host
-Planned: Mac Mini M5 (2026 H2)
+Primary: a small always-on Linux host (a Raspberry Pi class machine is enough)
 
 The sync layer runs comfortably on small hardware — Yjs state is compact, libp2p is lightweight.

@@ -6,7 +6,7 @@
  *
  * Bekannte Bots:
  *   - Agent1        — persönlicher Assistent (the owner)
- *   - Agent2 — Sönkes Bot
+ *   - Agent2 — the collaborator's bot
  */
 
 export { createBot } from './bot.js'
