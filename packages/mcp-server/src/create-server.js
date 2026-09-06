@@ -174,6 +174,17 @@ export function createWikiServer() {
       summary: z.string().optional().describe(
         'Optional one-sentence summary rendered under the title.',
       ),
+      vertrauen: z.enum(['generated', 'verified']).optional().describe(
+        'Trust tier of the content. Defaults to "generated" — anything written through this ' +
+        'tool is model-produced. Pass "verified" ONLY when a human has actually checked this ' +
+        'exact content. Not carried over from a previous version: an edit invalidates a ' +
+        'verification that never saw the new text.',
+      ),
+      abstimmung: z.enum(['entwurf', 'abgestimmt', 'ueberholt']).optional().describe(
+        'Whether the group has agreed on this content. Defaults to "entwurf". Pass ' +
+        '"abgestimmt" only after the peers actually agreed — a page marked agreed with a ' +
+        'single contributor is flagged by the weekly lint as a self-confirmation.',
+      ),
       group: z.string().optional().describe(
         WIKI_SHARED_GROUPS.length > 1
           ? `Shared group to write to — one of: ${WIKI_SHARED_GROUPS.join(', ')}. ` +

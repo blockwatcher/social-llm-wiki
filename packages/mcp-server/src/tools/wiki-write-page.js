@@ -124,7 +124,27 @@ export async function wikiWritePage({
   summary = '',
   group,
   allowedGroups,
+  // Vertrauensstufe und Abstimmungszustand der geteilten Seite. Anders als
+  // created/tags/contributors werden sie NICHT ueber Aenderungen hinweg
+  // erhalten: sie sind Aussagen ueber den JETZIGEN Inhalt. Eine als `verified`
+  // markierte Seite, die ein Modell umschreibt, ist nicht mehr geprueft; eine
+  // `abgestimmt`e Seite, deren Text sich aendert, ist nicht mehr abgestimmt.
+  // Jeder Schreibvorgang muss sie also neu behaupten — sonst behauptet die
+  // Seite eine Pruefung, die ihren Inhalt nie gesehen hat.
+  //
+  // Default `generated`: was durch dieses Werkzeug laeuft, hat ein Modell
+  // erzeugt, solange niemand ausdruecklich etwas anderes sagt.
+  vertrauen = 'generated',
+  abstimmung = 'entwurf',
 }) {
+  const VERTRAUEN = ['generated', 'verified']
+  const ABSTIMMUNG = ['entwurf', 'abgestimmt', 'ueberholt']
+  if (!VERTRAUEN.includes(vertrauen)) {
+    throw new Error(`invalid vertrauen "${vertrauen}" — one of: ${VERTRAUEN.join(', ')}`)
+  }
+  if (!ABSTIMMUNG.includes(abstimmung)) {
+    throw new Error(`invalid abstimmung "${abstimmung}" — one of: ${ABSTIMMUNG.join(', ')}`)
+  }
   if (!author) {
     throw new Error('author is required — the caller supplies WIKI_AUTHOR')
   }
@@ -214,6 +234,8 @@ group: ${yamlString(group)}
 tags: ${tagsStr}
 contributors: ${contribStr}
 author: ${yamlString(author)}
+vertrauen: ${vertrauen}
+abstimmung: ${abstimmung}
 created: ${created}
 updated: ${today}
 ---

@@ -166,6 +166,12 @@ it).
 two meanings is a trap for every reader. The **values** follow OKF, so aligning
 later is a rename and not a re-assessment.
 
+`wiki_write_page` sets both on every write, defaulting to `generated` /
+`entwurf`, and deliberately does **not** carry them over from the previous
+version: unlike `created` or `tags`, they are claims about the content that is
+being written. A verification that never saw the new text does not hold, and
+neither does an agreement about a paragraph that has since changed.
+
 A page marked `abgestimmt` with only one entry in `contributors` is not an
 agreement but a self-confirmation; the weekly lint reports it.
 

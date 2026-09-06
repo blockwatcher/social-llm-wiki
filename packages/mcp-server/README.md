@@ -165,6 +165,8 @@ wiki_write_inbox(
 channel: research
 schema: text/note
 author: @alice
+vertrauen: generated
+abstimmung: entwurf
 ingested: 2026-04-13T16:30:00Z
 title: Idee: Email-Ingest-Channel
 tags: ["email", "ingest", "auto"]

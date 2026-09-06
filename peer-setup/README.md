@@ -81,17 +81,22 @@ Trag den Wiki-MCP in deine Claude-Code-`.mcp.json` ein (Pfade an dein System anp
       "args": ["/ABSOLUTER/PFAD/social-llm-wiki/packages/mcp-server/src/index.js"],
       "env": {
         "WIKI_ROOT": "/ABSOLUTER/PFAD/wiki-social",
-        "WIKI_AUTHOR": "@bob"
+        "WIKI_AUTHOR": "@bob",
+        "WIKI_SHARED_GROUPS": "alice-bob"
       }
     }
   }
 }
 ```
 
-`WIKI_AUTHOR` ist wichtig: damit werden deine Änderungen als `@bob` signiert,
-ohne dass du (oder das Modell) den Autor bei jedem Aufruf mitgeben musst.
+`WIKI_AUTHOR` signiert deine Änderungen als `@bob`, ohne dass du (oder das
+Modell) den Autor bei jedem Aufruf mitgeben musst. `WIKI_SHARED_GROUPS` sagt
+dem Server, in welche Gruppe unter `pages/social/` geschrieben werden darf —
+ohne den Eintrag greift ein Platzhalter-Default, und du schreibst am geteilten
+Bereich vorbei.
 
-Damit hast du in Claude Code diese Tools:
+Damit hast du in Claude Code sieben Tools. Die vier, die du im Alltag brauchst:
+
 - `wiki_read` / `wiki_search` / `wiki_list` — Seiten lesen/suchen
 - **`wiki_write_page`** — Seite im geteilten Bereich anlegen/ändern. Parameter:
   `slug`, `title`, `content` (Markdown-Body ohne Frontmatter), optional `folder`
@@ -99,10 +104,29 @@ Damit hast du in Claude Code diese Tools:
   Thema wie `notizen`), optional `tags`. `author` brauchst du dank `WIKI_AUTHOR`
   nur, wenn du ausnahmsweise für jemand anderen schreibst.
 
+  Zwei weitere optionale Angaben beschreiben nicht die Seite, sondern **wie
+  belastbar sie ist**:
+
+  | Parameter | Vorgabe | Bedeutung |
+  |---|---|---|
+  | `vertrauen` | `generated` | `verified` nur, wenn ein Mensch **genau diesen** Inhalt geprüft hat |
+  | `abstimmung` | `entwurf` | `abgestimmt` erst, wenn ihr euch tatsächlich einig seid |
+
+  Beide werden bei jeder Änderung **neu gesetzt** und nicht aus der alten
+  Fassung übernommen — eine Prüfung, die den neuen Text nie gesehen hat, gilt
+  nicht mehr. Eine als `abgestimmt` markierte Seite mit nur einem Beitragenden
+  meldet das wöchentliche Lint als Selbstbestätigung.
+
   Der `slug` muss **wiki-weit eindeutig** sein — der Index adressiert Seiten über
   den Dateinamen, nicht über den Pfad. Zwei `uebersicht.md` in verschiedenen Ordnern
   kollidieren, deshalb lehnt das Tool einen schon vergebenen Slug ab und schlägt
   einen spezifischeren vor (`weather-station-uebersicht` statt `uebersicht`).
+
+Die übrigen drei brauchst du selten, sie sind aber da:
+
+- `wiki_graph` / `wiki_gaps` — Wissensgraph und Lücken-Analyse über den Bestand
+- `wiki_write_inbox` — Rohmaterial in die Inbox legen, statt eine fertige Seite
+  zu schreiben. Landet **nicht** im geteilten Bereich und synchronisiert nicht.
 
 `wiki_list` und `wiki_search` geben Pfade relativ zur Wiki-Wurzel zurück — du
 kannst sie unverändert an `wiki_read` weiterreichen.
