@@ -59,8 +59,9 @@ liest die `SCHEMA.md` und arbeitet direkt auf den Dateien. Ergebnis: du sagst
 
 ### Stufe 3 — + MCP-Server (strukturierte Tools, auch für Claude Desktop)
 Der MCP-Server aus diesem Repo (`packages/mcp-server`) legt sich über denselben
-Ordner und bietet Tools: `wiki_read`, `wiki_search`, `wiki_list`, `wiki_write_page`,
-plus `wiki_graph` / `wiki_gaps` (Wissenslücken-Analyse à la InfraNodus). Sinnvoll,
+Ordner und bietet sieben Tools: `wiki_read`, `wiki_search`, `wiki_list`, `wiki_write_page`,
+`wiki_write_inbox`, plus `wiki_graph` / `wiki_gaps` (Wissenslücken-Analyse à la
+InfraNodus). Sinnvoll,
 wenn du **Claude Desktop / andere MCP-Clients** nutzt oder die Graph-/Lücken-Analyse
 willst. Für Claude Code allein reicht meist Stufe 2 (direkter Dateizugriff kann
 schon alles lesen/schreiben) — der MCP ergänzt v. a. die strukturierte Suche und
@@ -75,8 +76,10 @@ Einrichtung (stdio, in deiner Claude-Code-`.mcp.json`):
 ```
 
 ### Stufe 4 — + selbst-kuratierende Pipeline (Karpathy-Muster)
-Die volle Ausbaustufe: ein **Vier-Schichten-Gedächtnis**
-(`raw/ → inbox/ → review/ → pages/`, siehe `docs/memory-architecture.md`).
+Die volle Ausbaustufe: Rohmaterial fließt über `_sources/` und `inbox/` nach
+`pages/` (siehe `docs/memory-architecture.md`). Eine eigene `review/`-Stufe gibt
+es bewusst **nicht** — was noch nicht kuratiert ist, trägt `promoted: false` im
+Frontmatter und bleibt in der Inbox liegen.
 - **Auto-Ingest-Kanäle** (`packages/channels`) werfen Rohmaterial in `inbox/` —
   z. B. ein Drop-Ordner (Datei rein → wird verarbeitet), später Mail/RSS/…
 - **LLM-Review** (`packages/llm-layer`) sichtet `inbox/` periodisch und schlägt
@@ -88,9 +91,13 @@ ordnet. Alles optional und schrittweise nachrüstbar.
 
 ## Empfohlener Einstieg
 
-1. **Stufe 0+2 zuerst:** Ordner anlegen (kopier dir `SCHEMA.md` als Vorlage aus
-   diesem Repo), eine `CLAUDE.md` mit den Konventionen rein, und
-   Claude Code im Ordner starten. Damit hast du sofort eine agentengestützte Wiki.
+1. **Stufe 0+2 zuerst:** `bash peer-setup/quickstart/scaffold-wiki.sh ~/mein-wiki`
+   legt Ordner, `SCHEMA.md`, `CLAUDE.md`, Index und Log in einem Rutsch an —
+   danach Claude Code im Ordner starten. Damit hast du sofort eine
+   agentengestützte Wiki. Schritt für Schritt: [quickstart/SETUP.md](./quickstart/SETUP.md).
+
+   (`SCHEMA.md` liegt **nicht** fertig im Repo — sie gehört in *deine* Wiki und
+   wird vom Skript dort erzeugt.)
 2. **Dann Quartz (Stufe 1)** dazunehmen, wenn du eine schöne Browse-/Graph-Ansicht
    willst.
 3. **MCP / Pipeline (Stufe 3–4)** nur, wenn du den konkreten Mehrwert brauchst

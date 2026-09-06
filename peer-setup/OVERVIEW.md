@@ -20,14 +20,14 @@ eures Bereichs) bleibt komplett bei ihm.
 ## Wie es funktioniert (in einem Bild)
 
 ```
-   Dein Rechner                 Relay              Host-Raspberry-Pi
- ┌────────────────┐           (nur Treffpunkt,           ┌─────────────────────┐
- │ ~/wiki-social  │  libp2p    kennt keine Inhalte)      │ social/alice-bob/ │
- │  …alice-bob │◄─────────►  203.0.113.10:4001  ◄───►│ der Live-Wiki        │
- │   (Kopie)      │  (Noise-                             │                      │
- │  Sync-Node     │  verschlüsselt)                      │  Quartz :8080        │
- │  + Claude Code │                                      │  Edit-Server :7800   │
- └────────────────┘                                      └─────────────────────┘
+   Dein Rechner                    Relay                    Host
+ ┌──────────────────┐      (nur Treffpunkt,        ┌──────────────────────┐
+ │ ~/wiki-social    │       kennt keine Inhalte)   │ social/alice-bob/    │
+ │   …/alice-bob    │◄────►  203.0.113.10:4001 ◄──►│   der Live-Wiki      │
+ │   (Kopie)        │  libp2p, Noise-verschlüsselt │                      │
+ │ Sync-Node        │                              │ Quartz      :8080    │
+ │ + Claude Code    │                              │ Edit-Server :7800    │
+ └──────────────────┘                              └──────────────────────┘
 ```
 
 - **Sync-Node**: Ein kleines Node-Programm auf deinem Rechner (`social-sync-node.mjs`).
@@ -39,8 +39,12 @@ eures Bereichs) bleibt komplett bei ihm.
 - **Namespace**: Euer Bereich `alice-bob` ist ein eigenes Yjs-Doc + GossipSub-Topic.
   Ein späterer, anderer geteilter Bereich wäre ein separater Namespace — von eurem
   isoliert.
-- **CRDT (Yjs)**: Führt gleichzeitige Änderungen konfliktfrei zusammen. Bei
-  *verschiedenen* Seiten passiert alles automatisch.
+- **CRDT (Yjs)**: Hält beide Kopien ohne zentralen Server konsistent — wer
+  offline war, holt automatisch auf, und **verschiedene** Seiten kollidieren nie.
+  *Innerhalb* einer Datei mischt es allerdings nicht zeichenweise: die Brücke
+  zwischen Datei und CRDT ersetzt bei jeder Speicherung den ganzen Seitentext.
+  Was das für gleichzeitiges Arbeiten an *derselben* Seite heißt, steht unten
+  unter „Grenzen".
 - **Verschlüsselung**: libp2p/Noise, Ende-zu-Ende, an Peer-Identitäten gebunden —
   deshalb weder Domain noch Zertifikat noch Passwort nötig.
 
@@ -85,10 +89,13 @@ eine Seite angefasst haben.
   kommt an, nur der Querverweis ist tot. Für geteiltes Wissen die Inhalte in euren
   Bereich schreiben.
 - **Nur `pages/social/alice-bob/`** ist geteilt. Leg dort nichts Privates ab.
-- **Noch keine Zugriffskontrolle**: Wer Relay- und Peer-Adressen kennt, kann sich
-  verbinden und schreiben. Adressen (im README) daher wie einen Zugangsschlüssel
-  behandeln — **nicht öffentlich teilen**. Eine echte Berechtigungsschicht (DID/UCAN)
-  ist geplant, aber noch nicht aktiv.
+- **Keine Zugriffskontrolle**: Wer die Circuit-Adresse kennt, kann sich verbinden
+  und schreiben. Behandle sie deshalb wie einen Zugangsschlüssel — **nicht
+  öffentlich teilen**. Eine feinere Berechtigungsschicht (DID/UCAN) war einmal
+  geplant und wurde **verworfen**; abgesichert wird stattdessen über den engen
+  Pfad-Scope, einen eigenen Sync-Namespace je Gruppe und das Publish-Gate
+  (Begründung in `docs/konzept.md`). Wer Zugang zum Namespace hat, hat vollen
+  Schreibzugriff darauf — mehr Trennung gibt es nicht.
 
 ## Fragen?
 Frag deinen Partner — oder in Claude Code den Agenten; er kennt das Wiki über die
