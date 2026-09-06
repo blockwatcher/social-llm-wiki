@@ -215,6 +215,13 @@ including concurrent edits with automatic CRDT resolution.
 
 ### Run a Sync Node
 
+The node writes its own connectivity state to `WIKI_STATUS_FILE`
+(default `<WIKI_STATE_DIR>/status.json`) — role, connected peers, who is
+subscribed to the group topic, and when something last arrived *from* the
+group. Read that instead of guessing from process state or file timestamps;
+see [docs/sync-architecture.md](docs/sync-architecture.md#observability--statusjson).
+
+
 ```bash
 WIKI_ROOT=/path/to/wiki node -e "
   import('./packages/sync/src/index.js').then(({ createWikiNode }) =>

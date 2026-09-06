@@ -97,6 +97,35 @@ a `contributors` list that accumulates everyone who has edited the page.
 
 ---
 
+### Shared pages: `vertrauen` and `abstimmung`
+
+Pages under `pages/social/` carry two extra fields. They exist because the
+shared area has a property the private tree does not: **four writers, two of
+them models** (two humans and their agents). Without them, nothing on the page
+says whether a statement was checked by a person or produced by a model — and
+on a claim about a standard or a port, that is not a detail.
+
+```yaml
+vertrauen: verified     # generated | verified
+abstimmung: entwurf     # entwurf | abgestimmt | ueberholt
+```
+
+`vertrauen` is the trust tier, `abstimmung` says whether the parties have
+actually agreed on the content. They are independent: a page can be
+`verified` (a human wrote it) and still `entwurf` (the other side has not seen
+it).
+
+**Why not `status:`, which is what [OKF v0.2] calls this field?** Because
+`status:` is already the project lifecycle on `pages/projekte/`
+(`in-entwicklung` / `betrieb` / `abgeschlossen` / `ruhend`), and one key with
+two meanings is a trap for every reader. The **values** follow OKF, so aligning
+later is a rename and not a re-assessment.
+
+A page marked `abgestimmt` with only one entry in `contributors` is not an
+agreement but a self-confirmation; the weekly lint reports it.
+
+[OKF v0.2]: https://github.com/okf-memory/okf-agent-memory
+
 ## Wikilinks
 
 `[[Page Name]]` is a link, and links are what the graph analysis runs on. The target

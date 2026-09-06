@@ -175,6 +175,51 @@ alone; the full-state exchange then brings in whatever happened while it was off
 
 ---
 
+## Observability — `status.json`
+
+A node knows exactly who it is connected to and when it last heard from the
+group. Until 2026-09-06 it kept that to itself, so anyone asking "is the sync
+alive?" had to infer it from the outside — process running, file timestamps,
+`WIKI_PEERS` in the unit.
+
+**Those inferences are wrong in a way that is hard to notice.** An empty
+`WIKI_PEERS` looks like a misconfiguration but is *correct* on the listener:
+in the standard layout the Pi holds the relay reservation and the other side
+dials it. An external checker built on that assumption reported "no peer
+configured" against a perfectly good setup. And the CRDT state file's mtime
+moves on local edits too, so it cannot distinguish "peer is quiet" from
+"nobody ever connected".
+
+The node now writes what it actually knows to `WIKI_STATUS_FILE`
+(default `<WIKI_STATE_DIR>/status.json`), every 30 s and on every peer
+connect/disconnect, written atomically via a temp file + rename so a reader
+never sees a half-written document:
+
+```json
+{
+  "namespace": "darius-lukas",
+  "peerId": "12D3KooW…",
+  "role": "listener-via-relay",
+  "connectedPeers": ["12D3KooW…"],
+  "topicSubscribers": [],
+  "lastRemoteUpdateAt": null,
+  "addresses": ["/ip4/…/p2p-circuit/p2p/12D3KooW…"],
+  "updatedAt": "2026-09-06T08:41:05.510Z"
+}
+```
+
+| Field | Why it is there |
+|---|---|
+| `role` | `listener-via-relay` / `dialer` / `standalone`. Says whether an empty peer list is expected |
+| `connectedPeers` | transport-level connections — includes the relay, so it is **not** a group-membership signal |
+| `topicSubscribers` | **the honest signal**: who is actually in the group's GossipSub topic |
+| `lastRemoteUpdateAt` | last update received *from* the group, not "a file changed" |
+| `updatedAt` | if this stops advancing, the node is hung — a running process is not a working one |
+
+The example above is the real state of the Pi on 2026-09-06 and reads exactly
+right: relay reserved, circuit address published, **and nobody in the group**.
+The counterpart is missing, not the configuration.
+
 ## Connection Supervision
 
 Relay and peers used to be dialled exactly once at startup. When the connection later

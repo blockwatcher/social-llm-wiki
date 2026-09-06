@@ -8,7 +8,7 @@ import { circuitRelayTransport } from '@libp2p/circuit-relay-v2'
 import * as Y from 'yjs'
 import { generateKeyPair, privateKeyFromProtobuf, privateKeyToProtobuf } from '@libp2p/crypto/keys'
 import { join, dirname } from 'node:path'
-import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, rename } from 'node:fs/promises'
 import { loadState, makeDebouncedSave } from './persist.js'
 
 // Load a persisted Ed25519 identity from disk, or generate and save one.
@@ -178,6 +178,14 @@ export async function createWikiNode({
   reconnectMinMs = 5_000,    // first retry delay after a lost connection
   reconnectMaxMs = 300_000,  // backoff ceiling
   reconnectCheckMs = 30_000, // liveness check for drops that fire no event
+  // Path for the status file. A node knows exactly who it is connected to and
+  // when it last heard from the group — but nothing outside the process could
+  // see it, so operators were left inferring liveness from file timestamps.
+  // That inference cannot tell "peer is quiet" from "nobody ever connected",
+  // and on 2026-09-06 it produced a confident wrong answer here. Writing the
+  // state the node already holds turns that guess into a read.
+  statusFile = null,
+  statusIntervalMs = 30_000,
 } = {}) {
   const topic = topicFor(namespace)
   const wikiDir = join(wikiRoot, namespace)
@@ -229,10 +237,16 @@ export async function createWikiNode({
     scheduleSave()
   })
 
+  // Last time anything actually arrived FROM the group — not "the file
+  // changed", which local edits also cause. This is the one signal that
+  // distinguishes a quiet peer from an absent one.
+  let lastRemoteUpdateAt = null
+
   // --- GossipSub: incoming updates → merge into Yjs ---
   node.services.pubsub.addEventListener('message', (evt) => {
     if (evt.detail.topic !== topic) return
     Y.applyUpdate(doc, evt.detail.data, 'remote')
+    lastRemoteUpdateAt = new Date().toISOString()
     scheduleSave()
   })
 
@@ -247,6 +261,7 @@ export async function createWikiNode({
       const state = mergeUint8Arrays(chunks)
       if (state.length > 0) {
         Y.applyUpdate(doc, state, 'peer-sync')
+        lastRemoteUpdateAt = new Date().toISOString()
         scheduleSave()
       }
     } catch {
@@ -336,13 +351,60 @@ export async function createWikiNode({
 
   for (const addr of peers) await supervise('peer', addr)
 
+  // --- Status ------------------------------------------------------------
+  /**
+   * What this node can say about itself. `role` matters because an empty
+   * `peers` list is not a misconfiguration: in the standard layout the Pi
+   * holds a relay reservation and Lukas dials IT. A checker that reads
+   * WIKI_PEERS and concludes "no peer configured" is wrong about the
+   * listener — it has to look at who is actually subscribed instead.
+   */
+  function status() {
+    let subscribers = []
+    try {
+      subscribers = node.services.pubsub.getSubscribers(topic).map((p) => p.toString())
+    } catch {
+      // pubsub not ready yet
+    }
+    return {
+      namespace,
+      peerId: node.peerId.toString(),
+      role: peers.length > 0 ? 'dialer' : (relay ? 'listener-via-relay' : 'standalone'),
+      connectedPeers: node.getPeers().map((p) => p.toString()),
+      topicSubscribers: subscribers,
+      lastRemoteUpdateAt,
+      addresses: node.getMultiaddrs().map((a) => a.toString()),
+      updatedAt: new Date().toISOString(),
+    }
+  }
+
+  let statusTimer = null
+  if (statusFile) {
+    const writeStatus = async () => {
+      try {
+        // Atomar: ein Leser darf nie eine halb geschriebene Datei sehen.
+        const tmp = `${statusFile}.tmp`
+        await writeFile(tmp, JSON.stringify(status(), null, 2))
+        await rename(tmp, statusFile)
+      } catch (err) {
+        console.error(`[sync:${namespace}] status write failed:`, err?.message ?? err)
+      }
+    }
+    await writeStatus()
+    statusTimer = setInterval(writeStatus, statusIntervalMs)
+    statusTimer.unref?.()
+    node.addEventListener('peer:connect', () => { void writeStatus() })
+    node.addEventListener('peer:disconnect', () => { void writeStatus() })
+  }
+
   // --- Clean stop ---
   async function stop() {
+    if (statusTimer) clearInterval(statusTimer)
     for (const sup of supervisors) sup.stop()
     bridge.stop()
     await node.stop()
     console.log(`[sync:${namespace}] stopped`)
   }
 
-  return { node, doc, pages, multiaddr, stop }
+  return { node, doc, pages, multiaddr, status, stop }
 }
