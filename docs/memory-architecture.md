@@ -15,7 +15,7 @@ agent's long-term memory lives. Everything that should outlast a conversation go
 there, as plain Markdown on disk. No central API, no shared database: files, plus P2P
 sync for the parts that are shared.
 
-The agent (Kai, running in NanoClaw) has the wiki mounted and reads and writes it
+The agent (in the reference installation, a NanoClaw agent) has the wiki mounted and reads and writes it
 directly. It has **no MCP access** — the MCP server exists for the *other* clients
 (Claude Code sessions on other machines, and the collaborator's setup).
 

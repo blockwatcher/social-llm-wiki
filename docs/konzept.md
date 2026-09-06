@@ -4,7 +4,7 @@ Persönliches Wiki, kuratiert von einem LLM-Agenten, mit geteilten Bereichen,
 die sich konfliktfrei per CRDT zwischen mehreren Rechnern abgleichen — ohne
 zentralen Server.
 
-**Stand: 2026-08-11.** Dieses Dokument beschreibt, was *gebaut ist und läuft*.
+**Stand: 2026-09-06.** Dieses Dokument beschreibt, was *gebaut ist und läuft*.
 Was aus der ursprünglichen Vision nicht umgesetzt wurde, steht am Ende unter
 [Verworfen und offen](#verworfen-und-offen) — bewusst als solches markiert,
 statt als Plan getarnt.
@@ -114,8 +114,8 @@ Sync selbst:
 
 ## Die LLM-Schicht
 
-Kuratiert wird nach dem Karpathy-Muster, ausgeführt vom Agenten (Kai, läuft in
-NanoClaw):
+Kuratiert wird nach dem Karpathy-Muster, ausgeführt von einem Agenten mit
+Dateizugriff auf den Wiki-Baum (in der Referenz-Installation ein NanoClaw-Agent):
 
 - **`wiki ingest <slug> "<titel>"`** — Rohmaterial nach `_sources/`, daraus eine
   neue Seite oder eine datierte Ergänzung an einer bestehenden; Index und Log
@@ -127,8 +127,10 @@ Der Agent hat **keinen MCP-Zugriff** — er arbeitet direkt auf den Dateien, da
 ihm der Wiki-Baum ohnehin gemountet ist. Für den geteilten Bereich legt er
 Seiten deshalb als Datei an, nicht über `wiki ingest`.
 
-Sonntags 09:00 läuft `wiki-lint.py` als systemd-Timer und legt einen Report in
-`memory/drop/`, den der Agent liest und in konkrete Vorschläge übersetzt. Der
+Wöchentlich läuft ein Lint als systemd-Timer und legt einen Report ab, den der
+Agent liest und in konkrete Vorschläge übersetzt. (Das Skript gehört zur
+Installation, nicht zu diesem Repo — in der Referenz-Installation liegt es unter
+`setup/wiki-lint/`.) Der
 Lint prüft unter anderem gebrochene Wikilinks, Namens-Kollisionen, Privatlinks im
 geteilten Bereich, Index-Drift und Konsolidierungs-Kandidaten (welche Seiten
 thematisch zusammengehören, aber nicht verlinkt sind).
@@ -157,26 +159,35 @@ wird er über Umgebungsvariablen — `WIKI_ROOT` (Pflicht in der Praxis),
 Die HTTP-Variante hört auf allen Interfaces und verlangt seit 2026-08-11 einen
 **Bearer-Token** (`WIKI_HTTP_TOKEN`, gesetzt in der systemd-Unit). Die Prüfung sitzt
 vor jeder Route, auch vor `/health` — das gab vorher unauthentifiziert den
-`wikiRoot`-Pfad preis. Ohne gesetzten Token bleibt der Server offen; das ist der
-Auslieferungszustand, aber nicht der hier gefahrene.
+`wikiRoot`-Pfad preis. Ohne gesetzten Token bleibt der Server offen — das ist der Auslieferungszustand
+und für alles jenseits von Loopback zu wenig.
 
 Clients schicken `Authorization: Bearer <token>`. Betroffen sind nur HTTP-Clients —
 wer den Server per stdio startet (die lokale `.mcp.json`, das Setup des Peers), braucht
 keinen Token.
 
-### Laufende Dienste
+### Dienste
 
-| Unit | Zustand |
-|---|---|
-| `wiki-mcp.service` (user) | läuft |
-| `wiki-social-sync.service` (user) | läuft |
-| `wiki-edit-server.service` | läuft |
-| `quartz-watcher.service` | läuft, triggert `quartz-rebuild.service` |
-| `wiki-lint.timer` | wöchentlich |
+Welche Einheiten eine Installation braucht, und welche optional sind. Eine
+Zustandsangabe steht hier bewusst nicht — die gilt immer nur für eine Maschine
+und veraltet, sobald sie geschrieben ist. Was tatsächlich läuft, sagt
+`systemctl --user list-units` bzw. `systemctl list-units`, und beim Sync-Node
+seine eigene `status.json`.
 
-Die Unit-Dateien `wiki-review.service` und `wiki-file-watch.service` liegen im
-Repo, sind aber **nicht installiert** — der automatische Review-Schritt und der
-Drop-Ordner-Channel laufen nicht.
+| Unit | Wofür | Vorlage | Nötig? |
+|---|---|---|---|
+| `wiki-social-sync.service` | P2P-Sync des geteilten Bereichs | im Repo | für geteilte Bereiche |
+| `wiki-mcp.service` | MCP über HTTP im LAN | selbst schreiben | nur für entfernte Clients; per stdio braucht es keinen Dienst |
+| `wiki-edit-server.service` | Bearbeiten im Browser | selbst schreiben | optional |
+| `wiki-review.service` + `.timer` | LLM-Review der Inbox | im Repo | optional |
+| `wiki-file-watch.service` | Drop-Ordner-Kanal | im Repo | optional |
+| Quartz-Rebuild | Web-Ansicht neu bauen | — | optional, siehe `peer-setup/quickstart/QUARTZ.md` |
+
+**Die beiden User-Dienste sind eine Stolperfalle.** `wiki-social-sync` und
+`wiki-mcp` laufen typischerweise als `--user`-Einheiten, weil sie unter der
+Kennung arbeiten müssen, der das Wiki gehört. Sie tauchen in `systemctl
+list-units` **ohne** `--user` nicht auf — wer dort nachsieht und nichts findet,
+schließt leicht auf einen Ausfall, den es nicht gibt.
 
 ---
 
@@ -192,7 +203,7 @@ größeren Entwurf. Was davon nicht gebaut wurde und warum:
 | **Meilisearch** | Nicht gebaut. `wiki_search` scannt Volltext direkt — bei einigen hundert Seiten ausreichend (~290 zum Zeitpunkt der Entscheidung). |
 | **Outline** für den geteilten Layer | Nicht gebaut. Quartz rendert den geteilten Bereich mit. |
 | **A2A-Bot-Koordination** | Entfallen — es gibt nur einen Agenten. Der zweite Bot der Vision existiert nicht. |
-| **Matrix** als Interface | Es ist WhatsApp (über NanoClaw). |
+| **Matrix** als Interface | Nicht gebaut. Der Agent wird über den Chat-Kanal angesprochen, den seine Installation ohnehin nutzt. |
 | **`review/`-Staging-Schicht** | Nicht gebaut. Promotion läuft über `promoted: false` im Frontmatter plus Kuration. |
 | **Schema-Hierarchie** (`geo/track`, `media/photo`, …) und Geo-Channels | Nicht gebaut. Die Inbox hat vier Channels: `lint`, `notes`, `projekte`, `sessions`. |
 | **Namespaces `@person/` und `groups/`** | Anders gelöst: Kategorien unter `pages/`, geteilte Bereiche unter `pages/social/<gruppe>/`. |
