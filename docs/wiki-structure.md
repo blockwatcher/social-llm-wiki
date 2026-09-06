@@ -95,6 +95,51 @@ updated: 2026-08-11
 Pages in a shared group additionally carry `category: social`, `group: "<group>"`, and
 a `contributors` list that accumulates everyone who has edited the page.
 
+**`sources:`** lists the `_sources/` files a page was distilled from — this
+wiki's provenance field, and the direct counterpart of the same key in
+[OKF v0.2](okf-agent-memory.md). The weekly lint reports `_sources/` files that
+no page references, so material that was ingested and then forgotten surfaces
+instead of rotting.
+
+**`stale_after:` is deliberately not adopted.** OKF uses it to declare when a
+statement should be re-checked. It was considered on 2026-09-06 and deferred:
+across ~400 pages it would be a field nobody maintains, and an unmaintained
+freshness marker is worse than none — it claims currency it cannot back. The
+places where decay actually matters got explicit state instead (`status` above,
+`zustand`/`letzte-pruefung` on device pages). Revisit if those prove too
+coarse.
+
+---
+
+### Project pages: `status`
+
+Pages under `pages/projekte/` carry a lifecycle field. Four values, because
+they have four different consequences — not one:
+
+```yaml
+status: in-entwicklung   # in-entwicklung | betrieb | abgeschlossen | ruhend
+```
+
+| Value | Meaning | What follows from it |
+|---|---|---|
+| `in-entwicklung` | still being built | **the only watched state** — a reminder after 28 days without progress |
+| `betrieb` | built, now in use | being old is the *normal* state here; never reported |
+| `abgeschlossen` | one-off, finished for good | never comes up again |
+| `ruhend` | started and left lying | visible, but no nagging |
+
+The distinction that forced this: a car that was bought and is now driven is
+not the same as a birthday check that happened and is over — but both look
+identical to a date-based check. **`in-entwicklung` beats `betrieb` as long as
+something is still being built**: an optimiser that runs in production while
+one control path is still open stays in development.
+
+**Why a file timestamp cannot replace this.** A `projects.md` in the private
+tree listed three February projects under "Active" in September while the whole
+year's actual work was missing. The file itself was young — it had been
+appended to in August — and passed every structural check. What had decayed was
+the *entry*, not the file. Currency is not something a checker can derive; it
+has to be stated.
+
 ---
 
 ### Shared pages: `vertrauen` and `abstimmung`
@@ -171,5 +216,25 @@ concrete suggestions. It checks, among other things:
 - slug/title mismatches, orphaned and weakly-linked pages, stale pages
 - consolidation candidates — pages that are topically close but never cross-linked
 
-The consolidation candidates are the part worth acting on: they are where the wiki is
-accumulating knowledge without connecting it.
+Since 2026-09-06 it also checks the state fields described above:
+
+- **project pages** without a `status`, and `in-entwicklung` pages with no
+  progress for 28 days
+- **shared pages** with a missing or unknown `vertrauen`/`abstimmung`, and pages
+  marked `abgestimmt` that have only one `contributor` — that is a
+  self-confirmation, not an agreement
+- **sync liveness** for the shared branch, read from the node's own
+  [`status.json`](sync-architecture.md#observability--statusjson) rather than
+  inferred from the outside
+
+### Why the state fields made the lint usable
+
+The stale check reported **248 of 399 pages** as out of date — 62 %. At that
+rate it was rated low priority and read by nobody, because it could not tell
+"rightly old" from "left lying": a page about a finished project *should* be
+old, and a holiday from 2018 will never be updated again.
+
+The state fields let it stay quiet where age is meaningless. What is left is a
+short list where age actually says something. The consolidation candidates
+remain the part worth acting on: they are where the wiki accumulates knowledge
+without connecting it.
