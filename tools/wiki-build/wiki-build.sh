@@ -17,6 +17,16 @@
 #   WIKI_BUILD_STATE         Zustandsablage. Default: $XDG_STATE_HOME/wiki-build
 #   WIKI_BUILD_EXCLUDE       rsync-Ausschluss, mehrfach per Komma.
 #                            Default: .history/ (Verlaufsordner des Edit-Servers)
+#   QUARTZ_CONCURRENCY       Parse-Threads (`quartz build -c`). Ungesetzt = Quartz
+#                            entscheidet (bis 4). Jeder Thread ist ein eigener
+#                            V8-Heap im selben Prozess, der Parse-Lauf ist damit
+#                            die Speicherspitze des Builds. Auf einem 8-GB-Pi mit
+#                            vier Kernen und 859 Seiten gemessen: 4 Threads
+#                            3039 MB Peak / 59 s, 2 Threads 2136 MB Peak / 58 s —
+#                            knapp ein GB Ersparnis ohne Zeitverlust. Auf kleinen
+#                            Maschinen niedriger setzen, sonst holt der OOM-Killer
+#                            den Build. Ob die Threads Zeit bringen, haengt an
+#                            Kernen und Grundlast: nachmessen, nicht schaetzen.
 #
 # Aufruf:  WIKI_SOURCE=~/wiki QUARTZ_DIR=~/quartz ./wiki-build.sh [--force]
 
@@ -107,7 +117,11 @@ HASH=$(quellhash)
 cd "$QUARTZ" || die "$QUARTZ nicht erreichbar"
 rm -rf public.new
 
-if npx quartz build -d "$STAGING" -o public.new; then
+# Leer, wenn ungesetzt: dann bleibt der Aufruf exakt der bisherige.
+QUARTZ_ARGS=()
+[[ -n "${QUARTZ_CONCURRENCY:-}" ]] && QUARTZ_ARGS+=(-c "$QUARTZ_CONCURRENCY")
+
+if npx quartz build -d "$STAGING" -o public.new "${QUARTZ_ARGS[@]}"; then
   # Stempel INS Ergebnis: so lässt sich von außen prüfen, ob das Ausgelieferte zum
   # Gebauten gehört — gegen die stille Divergenz, bei der ein Dienst ein anderes
   # Verzeichnis baut als serviert wird und nichts fehlschlägt.
