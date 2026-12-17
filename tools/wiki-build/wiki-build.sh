@@ -68,6 +68,22 @@ for e in "${_ex[@]}"; do
   else                      FIND_PRUNE+=(-name "$e" -prune -o); fi
 done
 
+# ── Sperre: nur ein Lauf zur Zeit ────────────────────────────────────────────
+# Staging-Kopie und public.new sind feste Pfade. Zwei gleichzeitige Läufe — der
+# Dienst und ein Handaufruf — schreiben ineinander, und der zweite Tausch schiebt
+# ein halbes public/ über das fertige: am 17.12.2026 blieb nur tags/ übrig, die
+# Ansicht lieferte 404 bis zum nächsten Build. Der zweite Lauf WARTET, statt
+# abzubrechen: danach rechnet er den Hash neu und steigt über den No-op-Guard
+# aus, wenn der erste schon alles gebaut hat.
+# Die Sperre hängt am Dateideskriptor und endet mit dem Prozess — auch bei
+# SIGTERM oder SIGKILL, es bleibt keine Lock-Datei zum Aufräumen. Der Nachhol-
+# Durchlauf (exec "$0") öffnet sie neu und bekommt sie sofort wieder.
+exec 9>"$STATE/build.lock" || die "Sperrdatei $STATE/build.lock nicht schreibbar"
+if ! flock -n 9; then
+  log "ein anderer Build läuft — warte auf dessen Ende"
+  flock 9 || die "Sperre nicht erhalten"
+fi
+
 # ── Schicht 1: No-op-Guard ───────────────────────────────────────────────────
 # Hash über Inhalt UND Pfade, damit Umbenennungen und Löschungen zählen.
 #
